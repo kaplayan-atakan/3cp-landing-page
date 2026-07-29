@@ -3,6 +3,28 @@ name: design-taste-frontend
 description: Anti-slop frontend skill for landing pages, portfolios, and redesigns. The agent reads the brief, infers the right design direction, and ships interfaces that do not look templated. Real design systems when applicable, audit-first on redesigns, strict pre-flight check.
 ---
 
+> ## ⛔ 3CP KAPSAM SINIRI — bu bloğu atlamadan devam etme
+>
+> Bu repo (3CP) **bağlayıcı bir marka sistemine** sahiptir. Aşağıdaki belgede geçen
+> **somut renk, palet, hex kodu, font ailesi ve animasyon kütüphanesi** önerileri
+> 3CP'de **GEÇERSİZDİR** — o kararlar zaten verilmiştir:
+>
+> | Karar alanı | Tek yetkili kaynak |
+> | :-- | :-- |
+> | Renk · palet · kontrast | `3cp-brand-system` — dört renk, beşincisi yok |
+> | Tipografi · font ailesi | `3cp-brand-system` §4 — `latin-ext` zorunlu (Türkçe) |
+> | Animasyon kuralı ve kütüphane | `3cp-motion-language` — **GSAP kurulu DEĞİL**, `motion` v12 var |
+> | Teslim formatı | `3cp-prototype-standard` |
+> | "Bitti" kriteri | `3cp-visual-verify` |
+>
+> **Bu belgeyi yine de oku ve kullan.** Kompozisyon, görsel hiyerarşi, boşluk ritmi,
+> ölçek ilişkileri, düzen ve craft bilgisi geçerlidir ve değerlidir — bu yüzden skill
+> kapatılmadı. Yalnızca somut renk/font/kütüphane **isimlerini** 3CP karşılıklarıyla
+> değiştir; ardındaki **ilkeyi** koru.
+>
+> Örnek: "Inter yerine Geist/Satoshi seç" → 3CP'de font kararı `3cp-brand-system`'e
+> aittir; buradan alınacak ders "varsayılana savrulma, kasıtlı seç" ilkesidir.
+
 # tasteskill: Anti-Slop Frontend Skill
 
 > Landing pages, portfolios, and redesigns. Not dashboards, not data tables, not multi-step product UI.
