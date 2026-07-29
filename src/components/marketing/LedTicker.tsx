@@ -33,16 +33,16 @@ export function LedTicker() {
           {LABELS.map((label) => (
             <span key={label} className="mx-5 inline-flex items-center gap-5">
               <span
-                className="font-mono text-[13px] font-medium uppercase tracking-[0.24em] text-brand-teal-dark"
-                style={{ textShadow: '0 0 10px rgb(var(--color-teal-400) / 0.6)' }}
+                className="font-mono text-[13px] font-medium uppercase tracking-[0.24em] text-brand-on-dark"
+                style={{ textShadow: '0 0 10px rgb(var(--color-aqua) / 0.6)' }}
               >
                 {label}
               </span>
               {/* Bead between entries — the cadence of a real ticker board. */}
               <span
                 aria-hidden="true"
-                className="h-[3px] w-[3px] rounded-full bg-brand-teal-dark/60"
-                style={{ boxShadow: '0 0 6px rgb(var(--color-teal-400) / 0.7)' }}
+                className="h-[3px] w-[3px] rounded-full bg-brand-on-dark/60"
+                style={{ boxShadow: '0 0 6px rgb(var(--color-aqua) / 0.7)' }}
               />
             </span>
           ))}
@@ -65,7 +65,7 @@ export function LedTicker() {
         aria-hidden="true"
         style={{
           background:
-            'linear-gradient(to right, transparent, rgb(var(--color-teal-400) / 0.55), transparent)',
+            'linear-gradient(to right, transparent, rgb(var(--color-aqua) / 0.55), transparent)',
         }}
       />
     </div>

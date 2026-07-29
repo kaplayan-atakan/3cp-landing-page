@@ -37,6 +37,35 @@
   }
 }
 
+@layer components {
+  /*
+   * Vurgu işareti — aqua bir YÜZEY olarak metnin altına serilir, mürekkep
+   * indigo kalır (metnin üstünde 11.54:1, şeridin üstünde 7.69:1).
+   *
+   * Neden brick değil: hero vurgusu brick metin olarak yazıldığında tek başına
+   * viewport'un %11,7'sini kaplıyordu (ölçüldü) — toplam accent bütçesi ~%10.
+   * Brick noktasal dikkat rengidir; üç satırlık başlık "noktasal" değildir.
+   * Aqua ise `3cp-brand-system` §3'ün açıkça izin verdiği "altı çizili vurgu"
+   * kullanımıdır ve bütçeden yemez, çünkü yüzey olarak zaten sayılır.
+   */
+  .mark-aqua {
+    background-image: linear-gradient(
+      to top,
+      rgb(var(--color-aqua)) 0.3em,
+      transparent 0.3em
+    );
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* Dark'ta krem metnin altına aqua şerit koymak kontrastı düşürürdü;
+     orada aqua zaten meşru bir mürekkep (navy üstünde 9.03:1). */
+  :root[data-theme='dark'] .mark-aqua {
+    background-image: none;
+    color: rgb(var(--color-aqua));
+  }
+}
+
 @layer utilities {
   /*
    * Most interactive elements carry the house `transition-all` utility, which
@@ -90,7 +119,7 @@
 
 /*
  * Windows High Contrast / forced-colors: the OS replaces the palette, so the
- * brand-teal focus ring can vanish. Pin it to the system text colour so keyboard
+ * brick focus ring can vanish. Pin it to the system text colour so keyboard
  * focus stays visible; the browser maps the rest of the surfaces itself.
  */
 @media (forced-colors: active) {

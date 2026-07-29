@@ -70,7 +70,7 @@ export function EditorialFrame({ folio, index, children }: EditorialFrameProps) 
             iki temada da aynı "hayalet rakam" etkisi korunur. */}
         <motion.span
           className={cn(
-            'absolute top-10 select-none font-serif text-[clamp(6rem,14vw,11rem)] font-bold leading-none tracking-tight text-neutral-900/[0.04] [-webkit-text-stroke:1px_rgb(var(--color-neutral-900)/0.07)]',
+            'absolute top-10 select-none font-display text-[clamp(6rem,14vw,11rem)] font-bold leading-none tracking-tight text-neutral-900/[0.04] [-webkit-text-stroke:1px_rgb(var(--color-neutral-900)/0.07)]',
             folioOnLeft ? 'left-3 sm:left-8' : 'right-3 sm:right-8',
           )}
           style={reducedMotion ? undefined : { y: parallaxY }}

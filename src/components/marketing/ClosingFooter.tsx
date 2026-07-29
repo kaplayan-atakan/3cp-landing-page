@@ -11,7 +11,7 @@ export function ClosingFooter() {
   return (
     <>
       {/* Closing CTA band */}
-      {/* The focus ring token is brand-teal, invisible on this fixed teal band.
+      {/* Odak halkası token'ı brick; bu sabit koyu bantta görünmez.
           Both surfaces below (the teal band and the dark footer) are fixed dark
           in either theme, so a white ring is the one that contrasts on both. */}
       <section
@@ -24,18 +24,18 @@ export function ClosingFooter() {
           aria-hidden="true"
           className="absolute inset-0 h-full w-full object-cover"
         />
-        {/* Sabit teal-700 primitive: from-brand-teal dark'ta teal-400'e dönüp
+        {/* Sabit indigo primitive: temaya duyarlı token dark'ta kayıp
             üstteki beyaz metnin kontrastını düşürürdü; band iki temada da aynı.
             Light'ta piksel birebir (brand-teal light = teal-700, /90 = 0.9). */}
         <div
-          className="absolute inset-0 bg-gradient-to-r from-[rgb(var(--color-teal-700)/0.9)] to-footer-deep/85"
+          className="absolute inset-0 bg-gradient-to-r from-[rgb(var(--color-indigo)/0.92)] to-footer-deep/85"
           aria-hidden="true"
         />
         {/* Heading → copy → CTA cascade (80ms apart) via the shared Reveal
             primitive; reduced motion renders the band in place. */}
         <div className="relative mx-auto max-w-container px-5 py-24 text-center sm:px-8 lg:px-12">
           <Reveal>
-            <h2 className="mx-auto max-w-[820px] font-serif text-[clamp(1.5rem,4vw,2.6rem)] font-semibold leading-tight tracking-[-0.02em] text-white">
+            <h2 className="mx-auto max-w-[820px] font-display text-[clamp(1.5rem,4vw,2.6rem)] font-semibold leading-tight tracking-[-0.02em] text-white">
               Müşteri geri bildirimini içgörüye çevirmeye hazır mısınız?
             </h2>
           </Reveal>
@@ -47,7 +47,7 @@ export function ClosingFooter() {
           <Reveal delay={0.16}>
             <div className="mt-6 flex flex-col items-center justify-center gap-4 sm:flex-row">
               <TextRollButton
-                variant="white"
+                variant="onDark"
                 label="Demo İste"
                 href={mailto}
                 className="py-3 pl-6 pr-2 text-sm"

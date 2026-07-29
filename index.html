@@ -1,49 +1,43 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/images/logo-mark.jpg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-    <!-- FOUC önleyici: tema, CSS ve React yüklenmeden data-theme olarak basılır.
-         Öncelik: localStorage('theme') → prefers-color-scheme → light. -->
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('theme');
-          var theme =
-            stored === 'dark' || stored === 'light'
-              ? stored
-              : window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
-          document.documentElement.dataset.theme = theme;
-        } catch (e) {
-          document.documentElement.dataset.theme = 'light';
-        }
-      })();
-    </script>
-    <title>3CP — Merkezi Müşteri Kontrol Paneli</title>
+    <!--
+      Kurumsal tanıtım sitesi YALNIZ LIGHT'tır ve bu bilinçli bir karardır.
+
+      Bağlayıcı marka paleti (Floral White · Space Indigo · Pearl Aqua ·
+      Blushed Brick) yalnız açık zemin için tanımlıdır; kontrast tablosunun
+      tamamı krem zemine göre ölçülmüştür. Depoda devralınan bir navy dark tema
+      var ama o palete AİT DEĞİL — iki farklı görsel dilin aynı sitede
+      dönüşümlü çalışması marka tutarlılığını bozar.
+
+      Bu yüzden: tema seçici yok, localStorage okuması yok, FOUC önleyici
+      script'e gerek yok. data-theme kökte sabit. Dark tema kararı alınırsa
+      önce renk kararı alınır (bkz. 3cp-brand-system §7).
+    -->
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#FFF8F0" />
+    <title>3CP — Restoran zincirleri için merkezi müşteri kontrol paneli</title>
     <meta
       name="description"
-      content="3CP, çok şubeli ve çok markalı restoran zincirleri için çok-kiracılı bir müşteri yönetim platformudur. Anket, şikayet, kampanya ve çağrı verisini yapay zeka ile otomatik sınıflandırın."
+      content="3CP, çok şubeli restoran zincirlerinin müşteri sesini tek panelde toplar: anket ve QR menü, şikayet, çağrı merkezi, kampanya ve sadakat. On üç modül, tek çekirdek."
     />
-    <meta property="og:title" content="3CP — Merkezi Müşteri Kontrol Paneli" />
+    <link rel="canonical" href="https://hi.3cp.app/" />
+    <meta property="og:site_name" content="3CP" />
+    <meta property="og:title" content="3CP — Şubeler dağınık. Görüş tek." />
     <meta
       property="og:description"
-      content="Restoran zincirleri için tek panelde toplanan müşteri geri bildirimi — yapay zeka ile otomatik anlamlandırılmış."
+      content="Çok şubeli restoran zincirleri için merkezi müşteri kontrol paneli. Anket, QR menü, şikayet, kampanya ve sadakat tek çekirdekte."
     />
     <meta property="og:type" content="website" />
-    <!-- Must be an absolute URL: link/script asset paths get the /3cp-landing-page/
-         base rewritten in by Vite, but og:image content is not one of the
-         attributes it rewrites, so a root-relative path would resolve against
-         the domain root (kaplayan-atakan.github.io/images/…) and 404. Social
-         scrapers expect an absolute URL regardless. -->
-    <meta
-      property="og:image"
-      content="https://kaplayan-atakan.github.io/3cp-landing-page/images/logo-wordmark.png"
-    />
+    <meta property="og:url" content="https://hi.3cp.app/" />
+    <meta property="og:locale" content="tr_TR" />
+    <!-- Sosyal kazıyıcılar mutlak URL bekler; kök-göreli yol paylaşımda 404 döner. -->
+    <meta property="og:image" content="https://hi.3cp.app/images/logo-wordmark.png" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>

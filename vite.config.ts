@@ -1,14 +1,19 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The GitHub Pages project site is served from /3cp-landing-page/.
-// `vite dev` stays at the root for convenience; the production build AND
-// `vite preview` use the project subpath — preview serves the built output,
-// whose asset URLs are already absolute under /3cp-landing-page/, so a root
-// base would 404 every one of them. `command` is 'serve' for both dev and
-// preview, so it can't tell them apart; `isPreview` (Vite compares it `=== true`)
-// is what distinguishes preview from dev.
-export default defineConfig(({ command, isPreview }) => ({
+/**
+ * Site artık `hi.3cp.app` KÖK alan adından servis ediliyor, GitHub Pages'in
+ * `/3cp-landing-page/` alt yolundan değil. Bu yüzden base her ortamda '/'.
+ *
+ * Eskiden build ve preview için alt yol basılıyordu; kök alan adına taşınırken
+ * bu değiştirilmeseydi tüm asset istekleri `/3cp-landing-page/assets/...`
+ * adresine gidip 404 dönerdi — sayfa açılır, stil ve script'ler gelmezdi.
+ *
+ * Çok sayfalı yapı notu: BrowserRouter gerçek yollar üretir (`/moduller/anket`).
+ * Statik sunucuda bilinmeyen yolların index.html'e düşürülmesi ŞARTTIR;
+ * Caddy tarafında `try_files {path} /index.html` ile sağlanıyor.
+ */
+export default defineConfig({
   plugins: [react()],
-  base: command === 'build' || isPreview === true ? '/3cp-landing-page/' : '/',
-}));
+  base: '/',
+});

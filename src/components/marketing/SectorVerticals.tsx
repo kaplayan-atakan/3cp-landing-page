@@ -93,7 +93,7 @@ function ConcentricDiagram({
           className="fill-neutral-50"
           {...fade(CUE.midPlate)}
         />
-        <circle cx={CENTRE} cy={CENTRE} r={R_CORE} className="fill-brand-teal" />
+        <circle cx={CENTRE} cy={CENTRE} r={R_CORE} className="fill-brand" />
 
         {/* Rings trace from 12 o'clock, clockwise. A <circle>'s equivalent path
             starts at 3 o'clock, so the group is rotated a quarter turn back. */}
@@ -195,7 +195,7 @@ function LayerChips({
                   // this element also carries motion-driven opacity/transform,
                   // and a CSS transition on those would fight every frame
                   // motion writes.
-                  'inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-surface-default px-3 py-2 text-sm font-medium text-neutral-900 transition-colors duration-medium ease-smooth hover:border-brand-teal'
+                  'inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-surface-default px-3 py-2 text-sm font-medium text-neutral-900 transition-colors duration-medium ease-smooth hover:border-content-primary'
                 : 'inline-flex items-center gap-2 rounded-lg border border-dashed border-neutral-200 bg-neutral-50 px-3 py-2 text-sm font-medium text-neutral-600'
             }
             initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
@@ -203,7 +203,7 @@ function LayerChips({
             transition={cue(at.delay + index * CHIP_STAGGER, at.duration)}
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${isCore ? 'bg-brand-teal' : 'bg-neutral-200'}`}
+              className={`h-1.5 w-1.5 rounded-full ${isCore ? 'bg-content-primary' : 'bg-neutral-200'}`}
               aria-hidden="true"
             />
             {chip}
@@ -249,7 +249,7 @@ export function SectorVerticals() {
         <div className="px-5 sm:px-8 lg:px-12">
           <Reveal>
             <PremiumCard className="flex flex-col gap-6 sm:flex-row sm:items-center">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-brand-teal">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-subtle text-on-brand">
                 <Icon size={20} aria-hidden="true" />
               </span>
 

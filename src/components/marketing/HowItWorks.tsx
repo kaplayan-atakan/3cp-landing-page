@@ -157,7 +157,7 @@ export function HowItWorks() {
                 the front and the trail is what it has already burned, so the
                 exact moment the edge meets a node is unambiguous. */}
             <motion.div
-              className="absolute inset-0 origin-top bg-gradient-to-b from-brand-teal/60 via-brand-teal/80 to-brand-teal"
+              className="absolute inset-0 origin-top bg-gradient-to-b from-content-primary/60 via-content-primary/80 to-content-primary"
               style={{ scaleY: beamDriven ? scrollYProgress : 1 }}
             />
             {rail.nodes.map((nodePx, index) =>
@@ -270,7 +270,7 @@ function BeamNode({
     <>
       <NodeRing nodePx={nodePx} />
       <motion.span
-        className="absolute left-1/2 h-[5px] w-[5px] rounded-full bg-brand-teal"
+        className="absolute left-1/2 h-[5px] w-[5px] rounded-full bg-content-primary"
         style={{ top: nodePx, x: '-50%', y: '-50%', opacity: arrival, scale }}
       />
     </>
@@ -285,7 +285,7 @@ function ArrivedNode({ nodePx }: { nodePx: number }) {
     <>
       <NodeRing nodePx={nodePx} />
       <span
-        className="absolute left-1/2 h-[5px] w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-teal"
+        className="absolute left-1/2 h-[5px] w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-content-primary"
         style={{ top: nodePx }}
       />
     </>
@@ -320,7 +320,7 @@ function StepBody({ step, imageFirst }: { step: Step; imageFirst: boolean }) {
 
       {/* Copy */}
       <div className={imageFirst ? 'lg:order-2' : 'lg:order-1'}>
-        <span className="font-mono text-4xl font-bold text-brand-teal">{step.number}</span>
+        <span className="font-mono text-4xl font-bold text-content-secondary">{step.number}</span>
         <h3 className="mt-3 text-xl font-semibold text-neutral-900 sm:text-2xl">
           {step.title}
         </h3>

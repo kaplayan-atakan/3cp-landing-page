@@ -51,7 +51,7 @@ export function Security() {
             return (
               <Reveal key={pillar.title} delay={index * 0.05}>
                 <PremiumCard className="flex h-full flex-col">
-                  <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 text-brand-teal">
+                  <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-brand-subtle text-on-brand">
                     <Icon size={20} aria-hidden="true" />
                   </span>
                   <h3 className="text-base font-semibold text-neutral-900">{pillar.title}</h3>
@@ -68,7 +68,7 @@ export function Security() {
         <Reveal>
           <div className="mt-10 flex flex-wrap items-center gap-4 px-5 sm:px-8 lg:px-12">
             <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-surface-raised px-4 py-2 text-sm font-medium text-neutral-900">
-              <ShieldCheck size={16} className="text-brand-teal" aria-hidden="true" />
+              <ShieldCheck size={16} className="text-content-primary" aria-hidden="true" />
               KVKK uyumlu
             </span>
             <a

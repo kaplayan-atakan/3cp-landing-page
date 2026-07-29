@@ -118,7 +118,7 @@ function PermissionMatrix() {
                     >
                       {allowed ? (
                         <>
-                          <Check size={16} className="text-brand-teal" aria-hidden="true" />
+                          <Check size={16} className="text-content-primary" aria-hidden="true" />
                           <span className="sr-only">izinli</span>
                         </>
                       ) : (
@@ -170,10 +170,10 @@ export function Onboarding() {
             return (
               <Reveal key={step.number} delay={index * 0.05}>
                 <div
-                  className={`flex h-full flex-col border-t-2 border-neutral-200 pt-6 hover:border-brand-teal ${TRANSITION}`}
+                  className={`flex h-full flex-col border-t-2 border-neutral-200 pt-6 hover:border-content-primary ${TRANSITION}`}
                 >
                   <div className="mb-4 flex items-center gap-3">
-                    <span className="font-mono text-2xl font-bold text-brand-teal">
+                    <span className="font-mono text-2xl font-bold text-content-secondary">
                       {step.number}
                     </span>
                     <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-neutral-100 text-neutral-900">
