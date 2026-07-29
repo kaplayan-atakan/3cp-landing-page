@@ -26,7 +26,8 @@ export const PRESS =
 /* TextRollButton                                                      */
 /* ------------------------------------------------------------------ */
 
-type ButtonVariant = 'teal' | 'white';
+/** `primary` açık zeminde, `onDark` kasıtlı koyu bantta kullanılır. */
+type ButtonVariant = 'primary' | 'onDark';
 
 interface TextRollButtonProps {
   label: string;
@@ -38,23 +39,25 @@ interface TextRollButtonProps {
 }
 
 /*
- * Theme notes:
- *  - teal variant lives on theme-aware surfaces: in dark the fill becomes
- *    teal-400, so the label flips to a dark navy via `content-inverse`
- *    (white in light — pixels unchanged there).
- *  - white variant only appears on the FIXED teal CTA band, so every colour
- *    is pinned to fixed primitives; the themed brand tokens would drift to
- *    teal-400-on-white (≈2.7:1) in dark.
+ * Renk notları (ölçülmüş — `3cp-brand-system` kontrast tablosu):
+ *  - primary: Blushed Brick zemin + krem mürekkep (4.68:1). Brick noktasal
+ *    dikkat rengidir; birincil CTA sayfadaki 2-3 brick noktasından biridir.
+ *  - onDark: yalnız kasıtlı koyu bantta görünür, bu yüzden her iki renk de
+ *    SABİT primitive'e sabitlenir — temaya duyarlı token'lar dark'ta kayardı.
+ *
+ *  Not: eskiden `teal` varyantı `bg-content-primary text-content-inverse` idi.
+ *  Marka rengi Pearl Aqua'ya geçtiğinde bu kombinasyon krem-on-aqua (1.58:1)
+ *  üretirdi — paletin mutlak yasağı. Aqua bir yüzeydir; üstüne DAİMA indigo
+ *  gelir (`on-brand`), asla açık bir mürekkep değil.
  */
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  teal: 'bg-brand-teal text-content-inverse hover:bg-brand-teal-hovered',
-  white:
-    'bg-white text-[rgb(var(--color-teal-700))] hover:bg-[rgb(var(--color-neutral-50-fixed))]',
+  primary: 'bg-accent text-on-accent hover:bg-accent-hovered',
+  onDark: 'bg-cream-fixed text-indigo-fixed hover:bg-brand',
 };
 
 const CIRCLE_VARIANTS: Record<ButtonVariant, string> = {
-  teal: 'bg-surface-default text-brand-teal',
-  white: 'bg-[rgb(var(--color-teal-700))] text-white',
+  primary: 'bg-on-accent text-accent',
+  onDark: 'bg-indigo-fixed text-cream-fixed',
 };
 
 /**
@@ -66,7 +69,7 @@ const CIRCLE_VARIANTS: Record<ButtonVariant, string> = {
 export function TextRollButton({
   label,
   href,
-  variant = 'teal',
+  variant = 'primary',
   className = '',
   ariaLabel,
 }: TextRollButtonProps) {
@@ -166,7 +169,7 @@ export function SectionHeader({ pill, title }: SectionHeaderProps) {
           {pill}
         </span>
       </div>
-      <h2 className="max-w-[900px] text-[clamp(1.5rem,4vw,2.8rem)] font-serif font-semibold leading-[1.15] tracking-[-0.02em] text-neutral-900">
+      <h2 className="max-w-[900px] text-[clamp(1.5rem,4vw,2.8rem)] font-display font-semibold leading-[1.15] tracking-[-0.02em] text-neutral-900">
         {title}
       </h2>
     </div>
@@ -268,7 +271,11 @@ export function PremiumCard({ children, className, hairline = true, cornerLabel 
     >
       {hairline && (
         <span
-          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-teal to-transparent opacity-70"
+          // Dekoratif ışık şeridi (aria-hidden). Aqua burada MEŞRU: ışık/yüzey
+          // rengi olarak kullanılıyor, metin ya da işlevsel kenarlık olarak değil.
+          // `opacity-70` kaldırıldı — aqua krem üstünde zaten 1.50:1; üstüne bir
+          // de %70 opaklık binince şerit tamamen kayboluyordu.
+          className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand to-transparent"
           aria-hidden="true"
         />
       )}
@@ -320,7 +327,7 @@ export function TiltCard({ children, className, hairline, cornerLabel }: Premium
   const glowY = useMotionValue(50);
   const glowOpacity = useSpring(0, GLOW_SPRING);
 
-  const glowImage = useMotionTemplate`radial-gradient(280px circle at ${glowX}% ${glowY}%, rgb(var(--color-teal-700) / 0.08), transparent 70%)`;
+  const glowImage = useMotionTemplate`radial-gradient(280px circle at ${glowX}% ${glowY}%, rgb(var(--color-aqua) / 0.30), transparent 70%)`;
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (reducedMotion || event.pointerType !== 'mouse') return;

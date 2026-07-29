@@ -116,7 +116,7 @@ export function CapabilityBento() {
                     cornerLabel={String(index + 1).padStart(2, '0')}
                     className="flex h-full flex-col"
                   >
-                    <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-neutral-100 text-brand-teal">
+                    <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-brand-subtle text-on-brand">
                       <Icon size={20} aria-hidden="true" />
                     </span>
 
@@ -129,7 +129,7 @@ export function CapabilityBento() {
                       {module.bullets.map((bullet) => (
                         <li key={bullet} className="flex items-start gap-2 text-sm text-neutral-600">
                           <span
-                            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-teal"
+                            className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-content-primary"
                             aria-hidden="true"
                           />
                           {bullet}

@@ -3,6 +3,28 @@ name: industrial-brutalist-ui
 description: Raw mechanical interfaces fusing Swiss typographic print with military terminal aesthetics. Rigid grids, extreme type scale contrast, utilitarian color, analog degradation effects. For data-heavy dashboards, portfolios, or editorial sites that need to feel like declassified blueprints.
 ---
 
+> ## ⛔ 3CP KAPSAM SINIRI — bu bloğu atlamadan devam etme
+>
+> Bu repo (3CP) **bağlayıcı bir marka sistemine** sahiptir. Aşağıdaki belgede geçen
+> **somut renk, palet, hex kodu, font ailesi ve animasyon kütüphanesi** önerileri
+> 3CP'de **GEÇERSİZDİR** — o kararlar zaten verilmiştir:
+>
+> | Karar alanı | Tek yetkili kaynak |
+> | :-- | :-- |
+> | Renk · palet · kontrast | `3cp-brand-system` — dört renk, beşincisi yok |
+> | Tipografi · font ailesi | `3cp-brand-system` §4 — `latin-ext` zorunlu (Türkçe) |
+> | Animasyon kuralı ve kütüphane | `3cp-motion-language` — **GSAP kurulu DEĞİL**, `motion` v12 var |
+> | Teslim formatı | `3cp-prototype-standard` |
+> | "Bitti" kriteri | `3cp-visual-verify` |
+>
+> **Bu belgeyi yine de oku ve kullan.** Kompozisyon, görsel hiyerarşi, boşluk ritmi,
+> ölçek ilişkileri, düzen ve craft bilgisi geçerlidir ve değerlidir — bu yüzden skill
+> kapatılmadı. Yalnızca somut renk/font/kütüphane **isimlerini** 3CP karşılıklarıyla
+> değiştir; ardındaki **ilkeyi** koru.
+>
+> Örnek: "Inter yerine Geist/Satoshi seç" → 3CP'de font kararı `3cp-brand-system`'e
+> aittir; buradan alınacak ders "varsayılana savrulma, kasıtlı seç" ilkesidir.
+
 # SKILL: Industrial Brutalism & Tactical Telemetry UI
 
 ## 1. Skill Meta

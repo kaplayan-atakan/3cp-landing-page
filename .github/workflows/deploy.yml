@@ -1,52 +1,169 @@
-name: Deploy to GitHub Pages
+# hi.3cp.app — main'e merge olunca VPS'e teslimat.
+#
+# NEDEN GITHUB-HOSTED RUNNER (self-hosted değil):
+# Bu repo public. GitHub Actions public repolarda standart runner'larda ücretsiz
+# ve sınırsız — dakika sayacı işlemiyor. Sayacı yoran ana/panel projesi private
+# olduğu için. Dolayısıyla "dakika tasarrufu" gerekçesiyle production VPS'in
+# üzerine, Postgres ve API'nin yanına runner kurmanın karşılığı yok; GitHub'ın
+# kendi dokümanı da public repolarda self-hosted runner önermiyor (fork'tan gelen
+# PR'lar runner üzerinde kod çalıştırabilir).
+#
+# SUNUCUDA NE VAR: hiçbir servis kurulmadı. Yalnızca `deploy` adında, sudo'suz,
+# parolası kilitli bir kullanıcı ve authorized_keys'inde zorunlu komutu
+# `rrsync -wo /opt/3cp-landing` olan bir anahtar. Bu anahtarla kabuk açılamaz,
+# port tünellenemez, o dizinden dışarı dosya OKUNAMAZ (-wo yalnız yazma yönü).
+# Ayrıntı: docs/deploy.md
+name: hi.3cp.app teslimat
 
 on:
   push:
     branches: [main]
+    # Sırf skill/doküman değişikliği yüzünden yeniden teslimat yapılmaz —
+    # bunların hiçbiri bundle'a girmiyor.
+    paths-ignore:
+      - '.claude/**'
+      - 'docs/**'
+      - '**.md'
+  # PR'da yalnız `build` işi koşar (deploy işi aşağıdaki if ile atlanır). Amaç:
+  # bozuk bir derleme main'e girmeden yakalansın, "merge ettim ama site
+  # güncellenmedi" durumu oluşmasın.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
+# En dar izin. Pages'e deploy eden eski sürümdeki `pages: write` ve
+# `id-token: write` artık gereksiz.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow one concurrent deployment; newer pushes cancel in-progress runs.
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: deploy-hi-3cp-app
+  # cancel-in-progress BİLEREK false: koşan bir teslimatı yarıda kesmek
+  # sunucuda yarım yüklenmiş bir dosya ağacı bırakabilir. Sıraya girsin.
+  cancel-in-progress: false
 
 jobs:
   build:
+    name: Derle
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Install dependencies
+
+      - name: Bağımlılıklar
         run: npm ci
-      - name: Build
+
+      # `npm run build` = `tsc -b && vite build`. Tip denetimi de burada;
+      # ayrı bir adım gerekmiyor.
+      - name: Derleme
         run: npm run build
-      - name: Setup Pages
-        uses: actions/configure-pages@v5
+
+      # index.html'in işaret ettiği her hash'li dosyanın gerçekten üretilmiş
+      # olduğunu doğruluyoruz. Aksi halde "200 dönüyor ama sayfa boş" durumuyla
+      # canlıda karşılaşırdık — teslimat teknik olarak başarılı görünürken.
+      - name: Çıktı bütünlüğü
+        run: |
+          set -euo pipefail
+          test -f dist/index.html || { echo "dist/index.html yok"; exit 1; }
+          test -d dist/assets    || { echo "dist/assets yok"; exit 1; }
+          missing=0
+          for ref in $(grep -oE '/assets/[A-Za-z0-9._-]+' dist/index.html | sort -u); do
+            if [ ! -f "dist$ref" ]; then echo "eksik: $ref"; missing=1; fi
+          done
+          [ "$missing" -eq 0 ] || { echo "index.html üretilmemiş dosyalara işaret ediyor"; exit 1; }
+          echo "referans verilen tüm asset'ler yerinde ($(find dist -type f | wc -l) dosya)"
+
+      - uses: actions/upload-artifact@v4
         with:
-          enablement: true
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: ./dist
+          name: dist
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
 
   deploy:
+    name: Yayına al
     needs: build
+    # Fork'tan gelen PR'lar zaten secret göremez; bu koşul deploy işini PR
+    # koşularında tamamen devre dışı bırakarak niyeti açık ediyor.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: production
+      url: https://hi.3cp.app/
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: SSH anahtarını kur
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # StrictHostKeyChecking=yes + sabit known_hosts: sunucu kimliği
+          # pinlenmiş oluyor. `StrictHostKeyChecking=no` yazsaydık teslimat
+          # araya giren herhangi bir sunucuya sessizce yapılabilirdi.
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      # ÜÇ GEÇİŞ — tek `rsync --delete` yerine bilinçli tercih.
+      # Tek geçişte rsync yazma ve silmeyi iç içe yapar: yeni index.html yayına
+      # girdiği anda işaret ettiği asset henüz yüklenmemiş olabilir, ya da eski
+      # asset çoktan silinmiş olabilir. O aralıkta gelen ziyaretçi kırık sayfa
+      # alır. Sırayı zorluyoruz.
+      #
+      # DİZİN TAKASI NEDEN YOK: "yeni dizine yaz, sonra mv ile takas et" daha
+      # atomik görünür ama BURADA YANLIŞTIR — Caddy /opt/3cp-landing'i bind
+      # mount ile bağlıyor ve mount inode'a bağlıdır. Dizini değiştirsek
+      # container eski inode'u servis etmeye devam eder, teslimat sessizce hiç
+      # görünmez.
+      - name: Teslimat — geçiş 1/3 · asset'ler (silme yok)
+        run: |
+          rsync -rlptz --chmod=D755,F644 --exclude index.html \
+            -e "ssh -i $HOME/.ssh/id_deploy -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            dist/ deploy@${{ vars.DEPLOY_HOST }}:/
+
+      - name: Teslimat — geçiş 2/3 · index.html
+        run: |
+          rsync -rlptz --chmod=D755,F644 \
+            -e "ssh -i $HOME/.ssh/id_deploy -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            dist/ deploy@${{ vars.DEPLOY_HOST }}:/
+
+      - name: Teslimat — geçiş 3/3 · bayat dosya temizliği
+        run: |
+          rsync -rlptz --chmod=D755,F644 --delete -i \
+            -e "ssh -i $HOME/.ssh/id_deploy -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes" \
+            dist/ deploy@${{ vars.DEPLOY_HOST }}:/
+
+      # Canlı doğrulama. "200 döndü" YETMEZ — eski sürüm de 200 döner. Canlı
+      # index.html'in bu derlemenin ürettiği hash'li JS'i işaret ettiğini
+      # karşılaştırıyoruz; teslimatın gerçekten yayına geçtiğinin tek kanıtı bu.
+      - name: Canlı doğrulama
+        run: |
+          set -euo pipefail
+          BEKLENEN=$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' dist/index.html | head -1)
+          [ -n "$BEKLENEN" ] || { echo "yerel index.html'de JS referansı bulunamadı"; exit 1; }
+          echo "beklenen bundle: $BEKLENEN"
+
+          CANLI=$(curl -fsS --max-time 20 https://hi.3cp.app/ | grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' | head -1)
+          echo "canlı bundle:    $CANLI"
+          [ "$BEKLENEN" = "$CANLI" ] || { echo "canlı site hâlâ eski derlemeyi servis ediyor"; exit 1; }
+
+          # Bundle'ın kendisi ve derin bir SPA rotası (Caddy try_files) çalışıyor mu
+          for yol in "$BEKLENEN" "/" "/moduller/anket" "/sunum" "/iletisim"; do
+            kod=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://hi.3cp.app$yol")
+            printf '%-24s %s\n' "$yol" "$kod"
+            [ "$kod" = "200" ] || { echo "beklenmeyen durum kodu"; exit 1; }
+          done
+          echo "teslimat doğrulandı"

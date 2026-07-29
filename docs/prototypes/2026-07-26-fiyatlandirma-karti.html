@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3CP — Fiyatlandırma kartı</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&family=Playfair+Display:wght@500&display=swap&subset=latin,latin-ext">
+
+<style>
+/* ============================================================
+   1. TOKEN'LAR
+   Palet dört renkle sınırlıdır. Ara tonlar yeni renk değil,
+   bu dördünün opaklık türevidir. Yorumdaki oranlar
+   check-contrast.mjs ile ölçülmüştür, tahmin değildir.
+   ============================================================ */
+:root {
+  /* Bağlayıcı palet */
+  --floral-white:  #FFF8F0;
+  --space-indigo:  #392F5A;
+  --pearl-aqua:    #9DD9D2;
+  --blushed-brick: #BC4B51;
+
+  /* Türetilmiş yüzeyler — ölçülmüş */
+  --surface-page:     #F9F2EB; /* indigo @3% / floral · indigo metin 10.96:1 AAA */
+  --surface-card:     #FFF8F0; /* floral white  · indigo metin 11.54:1 AAA */
+  --surface-featured: #F1F4EC; /* aqua @14% / floral · indigo metin 10.91:1 AAA */
+
+  /* Metin */
+  --text-primary:   #392F5A; /* 11.54:1 AAA */
+  --text-secondary: #70678A; /* indigo @72% · 4.99:1 AA (tint üstünde 4.73:1 AA) */
+
+  /* Kenar ve yükselti — indigo opaklığı, asla saf siyah */
+  --hairline:        rgba(57, 47, 90, 0.10);
+  --hairline-strong: rgba(57, 47, 90, 0.16);
+  --shadow-rest: 0 1px 2px rgba(57, 47, 90, 0.05);
+  --shadow-lift: 0 14px 32px -14px rgba(57, 47, 90, 0.30);
+
+  /* Tipografi */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body:    'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Hareket — süre bantları ve easing repo token'larıyla hizalı */
+  --dur-instant: 120ms;
+  --dur-fast:    150ms;
+  --dur-medium:  300ms;
+  --dur-slow:    500ms;
+  --ease-quart:  cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-quint:  cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 8px ritim */
+  --sp-1: 8px;  --sp-2: 16px; --sp-3: 24px; --sp-4: 32px;
+  --sp-6: 48px; --sp-8: 64px; --sp-12: 96px;
+
+  --radius-card: 16px;
+  --radius-sm: 8px;
+  --container: 1080px;
+}
+
+/* ============================================================
+   2. RESET / TEMEL
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 500; line-height: 1.18; }
+p  { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+h1, h2, .u-display { font-family: var(--font-display); }
+
+/* ============================================================
+   3. ODAK — outline:none yazıp yerine bir şey koymamak yasak.
+   Halka indigo: floral white üstünde 11.54:1, her yüzeyde görünür.
+   (Aqua bir odak halkası 1.50:1 olurdu — görünmezdi.)
+   ============================================================ */
+:focus-visible {
+  outline: 2px solid var(--space-indigo);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.skip {
+  position: absolute;
+  left: var(--sp-2);
+  top: calc(var(--sp-2) * -6);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;          /* dokunma hedefi tabanı */
+  padding-inline: var(--sp-2);
+  border-radius: var(--radius-sm);
+  background: var(--space-indigo);
+  color: var(--floral-white);
+  font-size: 14px;
+  text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-quart);
+}
+.skip:focus-visible { transform: translateY(calc(var(--sp-2) * 7)); }
+
+/* ============================================================
+   4. YERLEŞİM
+   Bölüm ritmi TEK yerden verilir; kısayol yerine eksen bazlı
+   özellik kullanılır ki .section ile .cta gibi eş özgüllükteki
+   sınıflar birbirinin boşluğunu sessizce ezmesin.
+   ============================================================ */
+.wrap {
+  width: 100%;
+  max-width: var(--container);
+  margin-inline: auto;
+  padding-inline: var(--sp-3);
+}
+
+main > section { padding-block: 0; }
+main > section + section { margin-block-start: var(--sp-12); }
+main { padding-block: var(--sp-8) var(--sp-12); }
+
+/* Prototip şeridi — tasarımın parçası değil, bağlam etiketi */
+.protobar {
+  border-block-end: 1px solid var(--hairline);
+  background: var(--surface-card);
+}
+.protobar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  align-items: baseline;
+  padding-block: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.protobar__dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--pearl-aqua);
+  align-self: center;
+}
+
+/* Bölüm başlığı */
+.eyebrow {
+  display: inline-block;
+  margin-block-end: var(--sp-2);
+  padding: 6px var(--sp-2);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.folio {
+  display: block;
+  margin-block-end: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.section-title {
+  font-size: clamp(28px, 4.4vw, 42px);
+  max-width: 20ch;
+}
+
+.section-lede {
+  margin-block-start: var(--sp-2);
+  max-width: 62ch;
+  color: var(--text-secondary);
+}
+
+.page-title { font-size: clamp(34px, 6vw, 56px); }
+
+/* ============================================================
+   5. KART — teslim edilen bileşen
+   ============================================================ */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-6);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--sp-4);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-rest);
+  /* box-shadow animasyonlanmaz; yükselen gölge ::after'da
+     opacity ile çaprazlanır. */
+  transition: transform var(--dur-medium) var(--ease-quart);
+}
+
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-medium) var(--ease-quart);
+}
+
+/* Üst şerit YALNIZ vurgulu kartta durur. Temel kartlarda da vardı;
+   her kartta olduğu için hiçbir şey söylemiyordu. Kaldırılınca şerit
+   "bu kart diğerinden farklı" bilgisini tek başına taşır hâle geldi. */
+.card__mark {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  height: 3px;
+  background: var(--blushed-brick);
+}
+
+/* İkon rozeti: aqua DOLGU + indigo çizim = 7.69:1 AAA.
+   Ters kurulum (aqua ikon, açık zemin) 1.50:1 olurdu. */
+.card__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-block-end: var(--sp-3);
+  border-radius: 10px;
+  background: var(--pearl-aqua);
+  color: var(--space-indigo);
+}
+
+.card__title { font-size: 20px; }
+
+.card__lede {
+  margin-block-start: var(--sp-1);
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+/* Fiyatın duracağı yer. Rakam yerine maliyetin nereye yazıldığı
+   duruyor — kart yine bir fiyat kartı gibi okunuyor. */
+.card__slot {
+  margin-block-start: var(--sp-3);
+  padding-block: var(--sp-3);
+  border-block: 1px solid var(--hairline);
+}
+
+.card__slot-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.card__slot-value {
+  display: block;
+  margin-block-start: var(--sp-1);
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3.4vw, 32px);
+  line-height: 1.15;
+}
+
+.card__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-3);
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.card__list li {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: var(--sp-1);
+  align-items: start;
+}
+
+/* İşaret indigo — aqua bir nokta bu boyutta görünmezdi (1.50:1) */
+.card__tick {
+  margin-block-start: 9px;
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--space-indigo);
+  opacity: 0.45;
+}
+
+/* --- Vurgulu varyant --- */
+.card--featured {
+  background: var(--surface-featured);
+  border-color: var(--hairline-strong);
+}
+.card--featured .card__slot { border-block-color: var(--hairline-strong); }
+
+.card__badge-featured {
+  position: absolute;
+  inset-block-start: var(--sp-4);
+  inset-inline-end: var(--sp-4);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--blushed-brick);
+  color: var(--floral-white); /* dolgu üstünde 4.68:1 AA — tint üstünde brick metin 4.42:1 kalırdı */
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.card--featured .card__title { padding-inline-end: 92px; }
+
+/* ============================================================
+   6. EKSENLER — fiyatı ne belirliyor
+   ============================================================ */
+.axes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--sp-3);
+  margin-block-start: var(--sp-6);
+  padding-block-start: var(--sp-6);
+  border-block-start: 1px solid var(--hairline);
+}
+
+.axis__no {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.axis__name {
+  display: block;
+  margin-block-start: var(--sp-1);
+  font-size: 17px;
+}
+
+.axis__note {
+  margin-block-start: 6px;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+/* ============================================================
+   7. AKSİYON
+   ============================================================ */
+/* Ayraç çizgisi yok: eksenler ile aksiyon tek blok olarak okunmalı.
+   İki ardışık çizgili bant, ikisini de zayıflatıyordu. */
+.cta { margin-block-start: var(--sp-8); }
+
+.cta__note {
+  max-width: 54ch;
+  color: var(--text-secondary);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;           /* dokunma hedefi ≥ 44px */
+  margin-block-start: var(--sp-3);
+  padding-inline: var(--sp-3);
+  border: 0;
+  border-radius: 999px;
+  background: var(--blushed-brick);
+  color: var(--floral-white);  /* 4.68:1 AA */
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform var(--dur-instant) var(--ease-quart);
+}
+.btn:hover  { transform: translateY(-1px); }
+.btn:active { transform: scale(0.98); }
+
+/* ============================================================
+   8. ALT BİLGİ + TİPOGRAFİ KONTROLÜ
+   ============================================================ */
+.foot {
+  margin-block-start: var(--sp-12);
+  padding-block: var(--sp-6);
+  border-block-start: 1px solid var(--hairline);
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.specimen {
+  margin-block-start: var(--sp-2);
+  font-family: var(--font-display);
+  font-size: clamp(17px, 2.4vw, 22px);
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+/* ============================================================
+   9. RESPONSIVE
+   ============================================================ */
+@media (min-width: 700px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .axes { grid-template-columns: repeat(3, 1fr); }
+  .card { padding: var(--sp-6); }
+  .card__badge-featured { inset-block-start: var(--sp-6); inset-inline-end: var(--sp-6); }
+}
+
+@media (min-width: 1000px) {
+  .wrap { padding-inline: var(--sp-6); }
+}
+
+/* ============================================================
+   10. HAREKET
+   Dinlenme hâli VARSAYILAN. .js sınıfı yoksa (JS kapalı ya da
+   reduced-motion açık) içerik eksiksiz ve görünür kalır.
+   ============================================================ */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.js .reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity   var(--dur-slow) var(--ease-quint),
+    transform var(--dur-slow) var(--ease-quint);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+@media (hover: hover) {
+  .card:hover            { transform: translateY(-3px); }
+  .card:hover::after     { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* Görünmez kalma tuzağına karşı açık sigorta */
+  .js .reveal { opacity: 1; transform: none; }
+  .card:hover { transform: none; }
+}
+</style>
+</head>
+
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+
+<header class="protobar">
+  <div class="wrap protobar__inner">
+    <span class="protobar__dot" aria-hidden="true"></span>
+    <span>3CP prototip</span>
+    <span>·</span>
+    <span>fiyatlandırma kartı</span>
+    <span>·</span>
+    <span>26.07.2026</span>
+  </div>
+</header>
+
+<main id="icerik">
+
+  <section>
+    <div class="wrap">
+      <h1 class="page-title reveal">Fiyatlandırma kartı</h1>
+      <p class="section-lede reveal">
+        3CP’nin fiyat modeli henüz kurulmadı. Bu prototip, rakam olmadan da fiyat kartı
+        gibi okunan bir bileşenin görsel dilini onaya açar. Kartın rakam duracak yerinde
+        maliyetin nereye yazıldığı duruyor.
+      </p>
+    </div>
+  </section>
+
+  <!-- ---------- 01 · TEMEL HÂL ---------- -->
+  <section>
+    <div class="wrap">
+      <span class="folio reveal">01 — Temel hâl</span>
+      <span class="eyebrow reveal">Şeffaf Maliyet</span>
+      <h2 class="section-title reveal">Yapay zeka maliyetiniz size görünür kalır</h2>
+      <p class="section-lede reveal">
+        İki maliyet modeli var. İkisi de eşit ağırlıkta duruyor; kart hiçbirini
+        önermiyor.
+      </p>
+
+      <div class="grid">
+
+        <article class="card reveal">
+          <span class="card__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="8" cy="15" r="4"/>
+              <path d="M10.85 12.15 19 4"/>
+              <path d="m18 5 2 2"/>
+              <path d="m15 8 2 2"/>
+            </svg>
+          </span>
+          <h3 class="card__title">Kendi API anahtarınız</h3>
+          <p class="card__lede">
+            Yapay zeka maliyetini doğrudan sağlayıcınıza ödersiniz. 3CP araya girmez,
+            üzerine bir şey eklemez.
+          </p>
+          <p class="card__slot">
+            <span class="card__slot-label">Maliyet nereye yazılır</span>
+            <span class="card__slot-value">Doğrudan sağlayıcınıza</span>
+          </p>
+          <ul class="card__list">
+            <li><span class="card__tick" aria-hidden="true"></span>Token kullanımı kiracı, modül ve tarih bazında panelde görünür</li>
+            <li><span class="card__tick" aria-hidden="true"></span>Sağlayıcı ve model seçimi her modül için ayrı yapılabilir</li>
+          </ul>
+        </article>
+
+        <article class="card reveal">
+          <span class="card__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/>
+              <path d="m3 12.5 9 4.5 9-4.5"/>
+              <path d="m3 17 9 4.5 9-4.5"/>
+            </svg>
+          </span>
+          <h3 class="card__title">Platform havuz anahtarı</h3>
+          <p class="card__lede">
+            Anahtar yönetimiyle uğraşmazsınız; 3CP çağrıları kendi havuzundan geçirir
+            ve tek faturada toplar.
+          </p>
+          <p class="card__slot">
+            <span class="card__slot-label">Maliyet nereye yazılır</span>
+            <span class="card__slot-value">Tek 3CP faturasına</span>
+          </p>
+          <ul class="card__list">
+            <li><span class="card__tick" aria-hidden="true"></span>Aylık bütçe eşiği ve aşım alarmı tanımlanır</li>
+            <li><span class="card__tick" aria-hidden="true"></span>Birincil sağlayıcı yanıt vermezse yedek sağlayıcı devreye girer</li>
+          </ul>
+        </article>
+
+      </div>
+
+      <div class="axes">
+        <div class="reveal">
+          <span class="axis__no">01</span>
+          <span class="axis__name">Şube sayısı</span>
+          <p class="axis__note">Panele kaç şubenin bağlanacağı.</p>
+        </div>
+        <div class="reveal">
+          <span class="axis__no">02</span>
+          <span class="axis__name">Seçilen modüller</span>
+          <p class="axis__note">7 canlı modülden hangilerinin açılacağı.</p>
+        </div>
+        <div class="reveal">
+          <span class="axis__no">03</span>
+          <span class="axis__name">Entegrasyon adaptörü</span>
+          <p class="axis__note">2 adaptör sınıfından hangilerinin kurulacağı.</p>
+        </div>
+      </div>
+
+      <div class="cta reveal">
+        <p class="cta__note">
+          Şube sayınıza ve modüllerinize göre fiyatlandırmayı, kısa bir demo
+          görüşmesinde birlikte netleştirelim.
+        </p>
+        <a class="btn" href="mailto:demo@3cp.app">Demo İste</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- 02 · VURGULU VARYANT ---------- -->
+  <section>
+    <div class="wrap">
+      <span class="folio reveal">02 — Vurgulu varyant</span>
+      <h2 class="section-title reveal">Bir modeli öne çıkarmak</h2>
+      <p class="section-lede reveal">
+        Aynı bileşenin, bir modeli önerdiği hâli. Vurgu aqua yüzey ve tek bir brick
+        işaretle kuruluyor; kartın yapısı değişmiyor. Bunu benimsemek, iki modeli
+        bilerek eşit tutan mevcut kararı geri almak demektir.
+      </p>
+
+      <div class="grid">
+
+        <article class="card reveal">
+          <span class="card__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="8" cy="15" r="4"/>
+              <path d="M10.85 12.15 19 4"/>
+              <path d="m18 5 2 2"/>
+              <path d="m15 8 2 2"/>
+            </svg>
+          </span>
+          <h3 class="card__title">Kendi API anahtarınız</h3>
+          <p class="card__lede">
+            Yapay zeka maliyetini doğrudan sağlayıcınıza ödersiniz. 3CP araya girmez,
+            üzerine bir şey eklemez.
+          </p>
+          <p class="card__slot">
+            <span class="card__slot-label">Maliyet nereye yazılır</span>
+            <span class="card__slot-value">Doğrudan sağlayıcınıza</span>
+          </p>
+          <ul class="card__list">
+            <li><span class="card__tick" aria-hidden="true"></span>Token kullanımı kiracı, modül ve tarih bazında panelde görünür</li>
+            <li><span class="card__tick" aria-hidden="true"></span>Sağlayıcı ve model seçimi her modül için ayrı yapılabilir</li>
+          </ul>
+        </article>
+
+        <article class="card card--featured reveal">
+          <span class="card__mark" aria-hidden="true"></span>
+          <span class="card__badge-featured">Önerilen</span>
+          <span class="card__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 3 7.5 12 12l9-4.5L12 3Z"/>
+              <path d="m3 12.5 9 4.5 9-4.5"/>
+              <path d="m3 17 9 4.5 9-4.5"/>
+            </svg>
+          </span>
+          <h3 class="card__title">Platform havuz anahtarı</h3>
+          <p class="card__lede">
+            Anahtar yönetimiyle uğraşmazsınız; 3CP çağrıları kendi havuzundan geçirir
+            ve tek faturada toplar.
+          </p>
+          <p class="card__slot">
+            <span class="card__slot-label">Maliyet nereye yazılır</span>
+            <span class="card__slot-value">Tek 3CP faturasına</span>
+          </p>
+          <ul class="card__list">
+            <li><span class="card__tick" aria-hidden="true"></span>Aylık bütçe eşiği ve aşım alarmı tanımlanır</li>
+            <li><span class="card__tick" aria-hidden="true"></span>Birincil sağlayıcı yanıt vermezse yedek sağlayıcı devreye girer</li>
+          </ul>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <footer class="wrap foot">
+    <p>Tipografi kontrolü — display ailesinde Türkçe karakter render’ı:</p>
+    <p class="specimen">Pijamalı hasta yağız şoföre çabucak güvendi. — İSTANBUL ışığı · İİ ıı Iı İi</p>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Reduced-motion açıksa .js hiç eklenmez: dinlenme hâli zaten
+  // varsayılan olduğu için sayfa eksiksiz ve statik görünür.
+  if (reduced || !('IntersectionObserver' in window)) return;
+
+  document.documentElement.classList.add('js');
+
+  var items = document.querySelectorAll('.reveal');
+
+  var io = new IntersectionObserver(function (entries) {
+    var shown = 0;
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      // Stagger 80ms, en fazla 5 kademe — sonrakiler birlikte gelir,
+      // yoksa son kart yarım saniye geç kalır.
+      entry.target.style.setProperty('--reveal-delay', Math.min(shown, 4) * 80 + 'ms');
+      entry.target.classList.add('is-in');
+      io.unobserve(entry.target);
+      shown++;
+    });
+  }, { rootMargin: '0px 0px -10% 0px', threshold: 0.15 });
+
+  items.forEach(function (el) { io.observe(el); });
+})();
+</script>
+
+<!-- ===== TASARIM KARARLARI =====
+  1. Rakamın yerine "maliyet nereye yazılır" satırı kondu — kart, fiyat kartı
+     ritmini (etiket + büyük display değer + kapsam listesi) koruyor ama uydurma
+     bir rakam taşımıyor. Elenen alternatif: fiyat alanını boş bırakıp "Teklif
+     alın" yazmak; o hâlde kart bir fiyat kartı gibi okunmuyor, sıradan bir
+     bilgi kartına düşüyordu.
+
+  2. İkon rozeti ters kuruldu: aqua DOLGU + indigo çizim (7.69:1 AAA). Repodaki
+     mevcut desen bunun tersi (`bg-neutral-100 text-brand-teal`) ve yeni palete
+     geçerken aqua metin/ikon 1.50:1'e düşüp görünmez olacak. Bu prototip o
+     göçün doğru yönünü gösteriyor.
+
+  3. Kart kenarı çizgiyle değil, yüzey farkı + gölgeyle kuruldu. Sayfa zemini
+     indigo @3% (#F9F2EB), kart floral white (#FFF8F0). Ölçüm: floral white'a
+     karşı 3:1 veren bir hairline ancak ~%50 indigo ile mümkün — o kalınlıkta
+     koyu bir çizgi bu paletin yumuşaklığını bozuyordu.
+
+  4. "Önerilen" rozeti dolgulu yapıldı (brick zemin + floral white metin,
+     4.68:1). Ölçüm sırasında brick METNİN aqua tintli kart üstünde 4.42:1'e
+     düştüğü görüldü — normal metin için kalıyor. Dolgu, rozeti zeminden
+     bağımsız güvenli kılıyor.
+
+  5. Odak halkası indigo seçildi. Repodaki token `--focus-ring-color` marka
+     rengine bağlı; yeni palette bu aqua olur ve 1.50:1'e düşerek odağı
+     görünmez bırakırdı. Halka palet göçünde marka renginden ayrılmalı.
+
+  6. Vurgulu varyant ayrı bir bölüm olarak sunuldu, temel hâlin yerine
+     geçirilmedi. Sebep: mevcut CostAndQuote bileşeni iki modeli bilinçle eşit
+     tutuyor ("hangisi önce gelirse öneri gibi okunur"). Vurgu eklemek bir
+     tasarım tercihi değil, ticari bir karardır; onay ayrı verilmelidir.
+
+  7. Kartların üstündeki aqua şerit kaldırıldı. İlk hâlde her kartta vardı;
+     her kartta olan bir işaret hiçbir kartı ayırt etmiyor. Kaldırılınca üst
+     şerit yalnız vurgulu kartta kaldı ve tek başına "bu kart farklı"
+     bilgisini taşır oldu. Aqua sayfada ikon rozetlerinde ve vurgulu kartın
+     yüzeyinde yaşamaya devam ediyor.
+
+  8. Eksenler ile CTA arasındaki ayraç çizgisi kaldırıldı. İki ardışık
+     çizgili bant birbirinin aynısı gibi okunup ikisini de zayıflatıyordu;
+     tek blok hâlinde "fiyatı bunlar belirler, konuşalım" olarak akıyor.
+
+  Alınan risk: Brick, sayfada üç noktada görünüyor (CTA butonu, vurgulu kartın
+  üst şeridi, "Önerilen" rozeti). Bütçenin üst sınırı bu. İki brick işareti aynı
+  bölümde toplandığı ve tek bir jest olarak okunduğu için kabul edildi; temel
+  hâl bölümünde brick yalnız CTA'da.
+
+  Açık soru: Vurgulu varyant benimsensin mi? Benimsenirse "Platform havuz
+  anahtarı" mı önerilecek, yoksa öneri müşteri büyüklüğüne göre mi değişecek?
+  Bu karar verilmeden bileşen src/ altına yazılmamalı.
+-->
+</body>
+</html>

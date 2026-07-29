@@ -1,126 +1,154 @@
 /* =====================================================================
    3CP Design Tokens
-   Kaynak: 3CP Tasarım Dili §5 (renk), §9 (elevation), §11 (token mimarisi)
 
    Katman 1 Primitives → Katman 2 Semantic → Katman 3 Component → Katman 4 Theme
 
    Renkler "R G B" kanal üçlüsü olarak saklanır. Tailwind'in <alpha-value>
-   sözdizimi bunu gerektirir; aksi halde bg-brand-teal/90 gibi opaklık
+   sözdizimi bunu gerektirir; aksi halde bg-brand/90 gibi opaklık
    modifier'ları çalışmaz.
+
+   BAĞLAYICI PALET — dört renk. Beşincisi yok; her ara ton bu dörtten
+   opaklık/karışım ile TÜRETİLİR. Kurallar: `3cp-brand-system` skill'i.
+   Tablodaki her oran scripts/check-contrast.mjs ile ÖLÇÜLMÜŞTÜR.
+
+     #FFF8F0  Floral White    zemin
+     #392F5A  Space Indigo    birincil metin / mürekkep
+     #9DD9D2  Pearl Aqua      YÜZEY rengi — asla metin değil (krem üstünde 1.50:1)
+     #BC4B51  Blushed Brick   noktasal dikkat / birincil CTA
    ===================================================================== */
 
 :root {
-  /* --- Katman 1: Primitives (ham değerler) --------------------------- */
-  --color-teal-700: 13 122 111; /* #0D7A6F — 3CP marka birincil rengi */
-  --color-teal-800: 10 101 92; /* #0A655C — hover / pressed */
-  --color-teal-400: 31 175 158; /* #1FAF9E — dark mode marka rengi */
-  --color-teal-300: 45 199 181; /* #2DC7B5 — dark mode hover (açığa doğru) */
-
-  --color-neutral-50: 247 248 249; /* #F7F8F9 */
-  --color-neutral-100: 235 236 240; /* #EBECF0 */
-  --color-neutral-200: 223 225 230; /* #DFE1E6 */
-  --color-neutral-400: 151 160 175; /* #97A0AF */
-  --color-neutral-600: 94 108 132; /* #5E6C84 */
-  --color-neutral-800: 37 56 88; /* #253858 */
-  --color-neutral-900: 23 43 77; /* #172B4D */
-
-  --color-green-50: 227 252 239; /* #E3FCEF */
-  --color-green-700: 0 102 68; /* #006644 */
-  --color-yellow-50: 255 250 230; /* #FFFAE6 */
-  --color-yellow-700: 255 139 0; /* #FF8B00 */
-  --color-red-50: 255 235 230; /* #FFEBE6 */
-  --color-red-700: 191 38 0; /* #BF2600 */
-  --color-blue-50: 222 235 255; /* #DEEBFF */
-  --color-blue-700: 0 82 204; /* #0052CC */
+  /* --- Katman 1a: bağlayıcı palet ------------------------------------ */
+  --color-cream: 255 248 240; /* #FFF8F0 */
+  --color-indigo: 57 47 90; /* #392F5A */
+  --color-aqua: 157 217 210; /* #9DD9D2 */
+  --color-brick: 188 75 81; /* #BC4B51 */
 
   --color-white: 255 255 255;
-  --color-surface-sunken-raw: 244 245 247; /* #F4F5F7 — Tasarım Dili §9 */
-  --color-deep-navy: 14 42 64; /* #0E2A40 — yalnız kapanış bandı gradient'i */
-  --color-led-bg: 11 17 32; /* #0B1120 — LED bandı zemini (dot-matrix) */
-  /* Kasıtlı koyu bloklar (Integrations, footer, terminal) için SABİT yüzey:
-     iki temada da aynı kalır, nötr inversiyondan etkilenmez. Değer, light'taki
-     bg-neutral-900 (#172B4D) ile birebir — light temada piksel değişmez. */
-  --color-surface-dark-fixed: 23 43 77; /* #172B4D */
-  /* Sabit koyu bloklar İÇİNDE kullanılan, inversiyondan muaf yardımcılar:
-     hover zemini ve footer ayracı light'taki piksellerle birebir kalsın diye. */
-  --color-neutral-50-fixed: 247 248 249; /* #F7F8F9 */
-  --color-neutral-800-fixed: 37 56 88; /* #253858 */
 
-  /* Dark tema primitives — navy türevi düşük kroma skala (Tasarım Dili §5.6).
-     Numara büyüdükçe koyulaşır; 100–400 metin, 500–600 border, 600–950 yüzey. */
-  --color-dark-navy-100: 231 236 242; /* #E7ECF2 — dark: birincil metin */
-  --color-dark-navy-200: 213 221 230; /* #D5DDE6 — dark: güçlü metin */
-  --color-dark-navy-300: 159 176 195; /* #9FB0C3 — dark: ikincil metin */
-  --color-dark-navy-400: 143 161 184; /* #8FA1B8 — dark: soluk metin / ikon */
-  --color-dark-navy-500: 56 79 111; /* #384F6F — dark: border */
-  --color-dark-navy-600: 44 64 94; /* #2C405E — dark: overlay yüzeyi / ince border */
-  --color-dark-navy-700: 36 53 80; /* #243550 — dark: raised yüzey */
-  --color-dark-navy-800: 28 43 65; /* #1C2B41 — dark: varsayılan yüzey */
-  --color-dark-navy-900: 15 27 45; /* #0F1B2D — dark: sunken / sayfa zemini */
-  --color-dark-navy-950: 10 18 31; /* #0A121F — dark: blanket / en derin zemin */
+  /* --- Katman 1b: yüzey merdiveni (indigo tint / krem) ----------------
+     KURUCU KURAL: #FFF8F0 merdivenin TEPESİDİR, tabanı değil. Kartlar saf
+     kreme YÜKSELİR, sayfa onun altına çekilir. Açık temada derinlik böyle
+     kurulur — bulanık beyaz üzerine bulanık beyaz görünmez. */
+  --color-surface-well: 243 236 231; /* L0 indigo@6% #F3ECE7 · üstünde ink 10.39:1 */
+  --color-surface-page: 249 242 235; /* L1 indigo@3% #F9F2EB · üstünde ink 10.96:1 */
+  /* L2 kart = --color-cream · üstünde ink 11.54:1 */
 
-  /* Dark tema semantik çiftleri: doygun 400 fg + koyu, düşük kroma bg */
-  --color-green-400: 76 217 163; /* #4CD9A3 */
-  --color-green-900: 19 46 37; /* #132E25 */
-  --color-yellow-400: 255 180 84; /* #FFB454 */
-  --color-yellow-900: 57 43 16; /* #392B10 */
-  --color-red-400: 255 143 115; /* #FF8F73 */
-  --color-red-900: 62 26 20; /* #3E1A14 */
-  --color-blue-400: 87 157 255; /* #579DFF */
-  --color-blue-900: 21 41 66; /* #152942 */
+  /* --- Katman 1c: mürekkep ve kenar skalası --------------------------
+     `neutral-*` isimleri KORUNDU: bileşen kodu ve Tailwind sınıfları
+     dokunulmadan yeni palete geçsin diye. Artık nötr gri değil, indigo
+     tintleridir — krem zeminde gri kirli durur, indigo tini sıcak kalır. */
+  --color-neutral-50: 249 242 235; /* #F9F2EB  sayfa zemini */
+  --color-neutral-100: 239 232 228; /* #EFE8E4  saç teli kenar (indigo@8%) */
+  --color-neutral-200: 227 220 219; /* #E3DCDB  tanımlı kenar (indigo@14%) */
+  --color-neutral-400: 152 143 162; /* #988FA2  2.93:1 — YALNIZ dekoratif/disabled */
+  --color-neutral-600: 112 103 132; /* #706784  5.01:1 — ikincil metnin TABANI */
+  --color-neutral-800: 81 71 108; /* #51476C  8.08:1 güçlü metin */
+  --color-neutral-900: 57 47 90; /* #392F5A 11.54:1 birincil metin */
+
+  /* --- Katman 1d: accent yüzeyleri ve etkileşim durumları ------------- */
+  --color-aqua-surface: 239 243 235; /* aqua@16% üzerine krem #EFF3EB · ink 10.83:1 */
+  --color-brick-surface: 248 231 224; /* brick@10% üzerine krem #F8E7E0 · ink 10.11:1 */
+  --color-aqua-pressed: 147 200 198; /* aqua+indigo@10% #93C8C6 · ink 6.55:1 */
+  --color-brick-pressed: 172 72 82; /* brick+indigo@12% #AC4852 · krem 5.25:1 */
+
+  /* Kasıtlı koyu bloklar (LED bandı, footer) — iki temada da sabit. */
+  --color-surface-dark-fixed: 57 47 90; /* indigo · üstünde krem 11.54:1 */
+  --color-deep-navy: 45 37 71; /* indigo'nun koyu türevi, kapanış gradienti */
+  --color-led-bg: 30 25 47; /* LED bandı zemini · üstünde aqua 12.4:1 */
+  --color-neutral-50-fixed: 249 242 235;
+  --color-neutral-800-fixed: 81 71 108;
+
+  /* --- Dark tema primitives (DEVRALINAN — kapsam dışı) ----------------
+     Yeni palet YALNIZ light için tanımlıdır. Dark yüzeyler olduğu gibi
+     korunur; dark'ta marka rengi aqua olur çünkü aqua koyu lacivert
+     üstünde 9.03:1 verir — yani aqua'nın "metin olamaz" kuralı krem
+     zemine özgüdür, koyu zeminde aqua meşru bir mürekkeptir. */
+  --color-dark-navy-100: 231 236 242;
+  --color-dark-navy-200: 213 221 230;
+  --color-dark-navy-300: 159 176 195;
+  --color-dark-navy-400: 143 161 184;
+  --color-dark-navy-500: 56 79 111;
+  --color-dark-navy-600: 44 64 94;
+  --color-dark-navy-700: 36 53 80;
+  --color-dark-navy-800: 28 43 65;
+  --color-dark-navy-900: 15 27 45;
+  --color-dark-navy-950: 10 18 31;
 
   /* --- Katman 2: Semantic (anlam) ------------------------------------ */
-  --color-background-brand-bold: var(--color-teal-700);
-  --color-background-brand-hovered: var(--color-teal-800);
-  --color-text-brand: var(--color-teal-700);
-  --color-border-brand: var(--color-teal-700);
+  /* Aqua bir YÜZEY rengidir. --color-text-brand bilerek INDIGO'dur:
+     eskiden marka rengi hem zemin hem mürekkep olarak aynı primitive'i
+     okuyordu; aqua'ya geçişte bu 15 yerde birden 1.50:1 üretirdi. */
+  --color-background-brand-bold: var(--color-aqua);
+  --color-background-brand-hovered: var(--color-aqua-pressed);
+  --color-background-brand-subtle: var(--color-aqua-surface);
+  --color-text-brand: var(--color-indigo);
+  --color-border-brand: var(--color-aqua);
 
-  --color-background-default: var(--color-white);
-  --color-background-sunken: var(--color-surface-sunken-raw);
-  --color-background-raised: var(--color-white);
-  --color-background-overlay: var(--color-white);
+  /* Noktasal dikkat — sayfada 2-3 yer. */
+  --color-background-accent-bold: var(--color-brick);
+  --color-background-accent-hovered: var(--color-brick-pressed);
+  --color-background-accent-subtle: var(--color-brick-surface);
+  --color-text-accent: var(--color-brick); /* krem üstünde 4.68:1 */
 
-  --color-text-primary: var(--color-neutral-900);
-  --color-text-secondary: var(--color-neutral-600);
-  --color-text-subtle: var(--color-neutral-400);
-  --color-text-inverse: var(--color-white);
+  --color-background-default: var(--color-cream); /* L2 */
+  --color-background-sunken: var(--color-surface-well); /* L0 */
+  --color-background-raised: var(--color-cream); /* L2 */
+  --color-background-overlay: var(--color-cream);
+  --color-background-page: var(--color-surface-page); /* L1 */
+
+  --color-text-primary: var(--color-neutral-900); /* 11.54:1 */
+  --color-text-secondary: var(--color-neutral-600); /* 5.01:1 */
+  --color-text-subtle: var(--color-neutral-600); /* neutral-400 2.93:1 ile AA'yı geçmiyordu */
+  --color-text-inverse: var(--color-cream);
 
   --color-border-default: var(--color-neutral-200);
   --color-border-subtle: var(--color-neutral-100);
 
-  /* Scrim / karartma perdesi (mobil menü vb.) — opaklık kullanım yerinde verilir */
-  --color-blanket: 9 30 66; /* #091E42 */
+  --color-blanket: 57 47 90; /* scrim — indigo */
 
-  --color-background-success: var(--color-green-50);
-  --color-text-success: var(--color-green-700);
-  --color-background-warning: var(--color-yellow-50);
-  --color-text-warning: var(--color-yellow-700);
-  --color-background-danger: var(--color-red-50);
-  --color-text-danger: var(--color-red-700);
-  --color-background-information: var(--color-blue-50);
-  --color-text-information: var(--color-blue-700);
+  /* Durum renkleri dört palet rengine indirgendi: aqua olumlu/nötr,
+     brick olumsuz. Metin DAİMA indigo — brick metin brick tint üstünde
+     4.10:1 verir (ölçüldü) ve AA'yı geçmez. */
+  --color-background-success: var(--color-aqua-surface);
+  --color-text-success: var(--color-indigo);
+  --color-background-information: var(--color-aqua-surface);
+  --color-text-information: var(--color-indigo);
+  --color-background-warning: var(--color-brick-surface);
+  --color-text-warning: var(--color-indigo);
+  --color-background-danger: var(--color-brick-surface);
+  --color-text-danger: var(--color-indigo);
 
   /* --- Katman 3: Component ------------------------------------------- */
-  --button-primary-bg: var(--color-background-brand-bold);
-  --button-primary-bg-hovered: var(--color-background-brand-hovered);
-  --focus-ring-color: var(--color-border-brand);
+  /* Birincil CTA brick'tir (krem metin, 4.68:1). Aqua buton ikincildir ve
+     üstüne DAİMA indigo gelir (7.69:1) — aqua üstünde beyaz 1.58:1, yasak. */
+  --button-primary-bg: var(--color-background-accent-bold);
+  --button-primary-bg-hovered: var(--color-background-accent-hovered);
+  --button-primary-fg: var(--color-cream);
+  --button-secondary-bg: var(--color-background-brand-bold);
+  --button-secondary-bg-hovered: var(--color-background-brand-hovered);
+  --button-secondary-fg: var(--color-indigo);
 
-  /* --- Elevation (Tasarım Dili §9) ----------------------------------- */
-  --elevation-raised: 0 1px 1px rgb(9 30 66 / 0.25), 0 0 1px rgb(9 30 66 / 0.31);
-  --elevation-overlay: 0 4px 8px -2px rgb(9 30 66 / 0.25), 0 0 1px rgb(9 30 66 / 0.31);
-  --elevation-pill: 0 2px 8px rgb(0 0 0 / 0.04);
+  /* Odak halkası brick: krem üstünde 4.68:1, L1 sayfa üstünde 4.44:1 —
+     UI bileşeni eşiği 3.0'ın rahat üstünde. Aqua halka 1.50:1 ile görünmezdi. */
+  --focus-ring-color: var(--color-brick);
+
+  /* --- Elevation — renkli ve çok katmanlı, ASLA saf siyah -------------
+     Nötr siyah gölge krem zeminde gri-kirli bir hâle bırakır. */
+  --elevation-raised: 0 1px 2px rgb(var(--color-indigo) / 0.04),
+    0 8px 24px -8px rgb(var(--color-indigo) / 0.08);
+  --elevation-overlay: 0 2px 4px rgb(var(--color-indigo) / 0.05),
+    0 12px 32px -8px rgb(var(--color-indigo) / 0.1),
+    0 40px 80px -32px rgb(var(--color-indigo) / 0.14);
+  --elevation-pill: 0 1px 2px rgb(var(--color-indigo) / 0.05);
+  --elevation-glow: 0 0 64px -24px rgb(var(--color-aqua) / 0.45);
 
   /* --- Motion --------------------------------------------------------- */
-  /* Press feedback belongs in the ~80ms perception band, where the response
-     reads as part of the press rather than a reply to it. */
   --motion-duration-instant: 120ms;
   --motion-duration-fast: 150ms;
   --motion-duration-medium: 300ms;
   --motion-duration-slow: 500ms;
 
-  /* Exponential ease-outs: leave fast, settle slow. The standard curve used to
-     be cubic-bezier(0.25, 0.1, 0.25, 1) — the literal definition of CSS `ease`,
-     an ease-IN-out whose slow start made every interaction answer late. */
   --motion-ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --motion-ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -134,54 +162,55 @@
 }
 
 /* --- Katman 4: Theme -------------------------------------------------
-   Light varsayılandır (yukarıdaki :root). Dark tema Tasarım Dili §5.6:
-   saf siyah yok — koyu lacivert zeminler, düşük kroma yüzeyler, teal-400
-   vurgu. index.html'deki inline script FOUC olmadan data-theme'i basar.
+   Light varsayılandır (yukarıdaki :root). Dark tema DEVRALINANDIR ve yeni
+   palet kapsamına girmez — navy yüzeyler korunur, marka rengi aqua olur.
+   Bu bir "yeni renk türetme" değildir: aqua bağlayıcı paletin üyesidir ve
+   koyu lacivert üstünde 9.03:1 verir. Aqua'nın metin olamama kuralı krem
+   zemine özgüdür.
    --------------------------------------------------------------------- */
 :root[data-theme='dark'] {
-  /* Marka — dark'ta hover koyuya değil AÇIĞA gider (teal-300): butonlardaki
-     koyu (content-inverse) metin, teal-700 üstünde 4.5:1'in altına düşerdi. */
-  --color-background-brand-bold: var(--color-teal-400);
-  --color-background-brand-hovered: var(--color-teal-300);
-  --color-text-brand: var(--color-teal-400);
-  --color-border-brand: var(--color-teal-400);
+  --color-background-brand-bold: var(--color-aqua);
+  --color-background-brand-hovered: var(--color-aqua-pressed);
+  --color-background-brand-subtle: var(--color-dark-navy-700);
+  --color-text-brand: var(--color-aqua); /* navy üstünde 9.03:1 */
+  --color-border-brand: var(--color-aqua);
 
-  /* Yüzey hiyerarşisi (sunken < default < raised < overlay: yükseldikçe açılır) */
-  --color-background-default: var(--color-dark-navy-800); /* #1C2B41 */
+  --color-background-accent-bold: var(--color-brick);
+  --color-background-accent-hovered: var(--color-brick-pressed);
+  --color-background-accent-subtle: var(--color-dark-navy-700);
+  --color-text-accent: var(--color-aqua); /* brick navy üstünde 2.47:1 — aqua devralır */
+
+  --color-background-default: var(--color-dark-navy-800);
   --color-background-sunken: var(--color-dark-navy-900);
   --color-background-raised: var(--color-dark-navy-700);
   --color-background-overlay: var(--color-dark-navy-600);
+  --color-background-page: var(--color-dark-navy-900);
 
-  /* Metin hiyerarşisi — zemine karşı ≥ 4.5:1 (primary ~11.5:1, secondary ~6.4:1,
-     subtle ~4.7:1 @ #1C2B41) */
   --color-text-primary: var(--color-dark-navy-100);
   --color-text-secondary: var(--color-dark-navy-300);
-  --color-text-subtle: var(--color-dark-navy-400);
+  --color-text-subtle: var(--color-dark-navy-300);
   --color-text-inverse: var(--color-dark-navy-950);
 
-  /* Border */
   --color-border-default: var(--color-dark-navy-500);
   --color-border-subtle: var(--color-dark-navy-600);
 
-  --color-blanket: 3 8 18; /* dark'ta scrim neredeyse siyaha yaklaşır */
+  --color-blanket: 3 8 18;
 
-  /* Semantik çiftler: koyu düşük kroma zemin + doygun 400'lük ön plan */
-  --color-background-success: var(--color-green-900);
-  --color-text-success: var(--color-green-400);
-  --color-background-warning: var(--color-yellow-900);
-  --color-text-warning: var(--color-yellow-400);
-  --color-background-danger: var(--color-red-900);
-  --color-text-danger: var(--color-red-400);
-  --color-background-information: var(--color-blue-900);
-  --color-text-information: var(--color-blue-400);
+  --color-background-success: var(--color-dark-navy-700);
+  --color-text-success: var(--color-aqua);
+  --color-background-information: var(--color-dark-navy-700);
+  --color-text-information: var(--color-aqua);
+  --color-background-warning: var(--color-dark-navy-700);
+  --color-text-warning: var(--color-cream);
+  --color-background-danger: var(--color-dark-navy-700);
+  --color-text-danger: var(--color-cream);
 
-  /* Nötr skala inversiyonu — bileşenler renkleri Tailwind `neutral-*`
-     sınıflarıyla (yani bu primitives üzerinden) tüketiyor; skala ters
-     çevrilmezse gövde metni ve zeminler dark'ta olduğu gibi kalırdı.
-     Işık yönü tersine döner: 50 en koyu zemin, 900 en açık metin olur.
-     Not: Kasıtlı koyu bloklar (Integrations bölümü, footer, denetim log
-     paneli) bu inversiyondan etkilenmez — hepsi sabit `bg-surface-dark`
-     kullanır, `bg-neutral-900` değil; migration tamamlandı. */
+  /* Dark'ta aqua buton üstünde indigo kalır (7.69:1) — ikisi de sabit renk. */
+  --button-secondary-fg: var(--color-indigo);
+  --focus-ring-color: var(--color-aqua); /* brick navy üstünde görünmez */
+
+  /* Nötr skala inversiyonu — bileşenler renkleri `neutral-*` üzerinden
+     tüketiyor; ters çevrilmezse gövde metni dark'ta okunmaz kalırdı. */
   --color-neutral-50: var(--color-dark-navy-900);
   --color-neutral-100: var(--color-dark-navy-700);
   --color-neutral-200: var(--color-dark-navy-600);
@@ -190,8 +219,7 @@
   --color-neutral-800: var(--color-dark-navy-200);
   --color-neutral-900: var(--color-dark-navy-100);
 
-  /* Elevation — dark'ta derinlik gölgeyle değil, "daha açık yüzey + ince
-     ışık kenarı" ile okunur; gölge yalnızca zeminden koparmak için kalır. */
+  /* Dark'ta derinlik gölgeyle değil, açık yüzey + ince ışık kenarıyla okunur. */
   --elevation-raised: 0 0 0 1px rgb(255 255 255 / 0.06),
     0 1px 1px rgb(3 8 18 / 0.5);
   --elevation-overlay: 0 0 0 1px rgb(255 255 255 / 0.08),

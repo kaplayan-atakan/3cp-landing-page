@@ -51,8 +51,8 @@ export function HeroBackground() {
           className={`absolute inset-0 ${reducedMotion ? '' : 'motion-safe:animate-[heroDrift_28s_ease-in-out_infinite_alternate]'}`}
           style={{
             backgroundImage:
-              'radial-gradient(1200px 600px at 72% 18%, rgb(var(--color-teal-700) / 0.12), transparent 60%),' +
-              'radial-gradient(900px 520px at 18% 88%, rgb(var(--color-teal-700) / 0.07), transparent 60%)',
+              'radial-gradient(1200px 600px at 72% 18%, rgb(var(--color-aqua) / 0.34), transparent 60%),' +
+              'radial-gradient(900px 520px at 18% 88%, rgb(var(--color-aqua) / 0.22), transparent 60%)',
           }}
         />
 
@@ -68,9 +68,9 @@ export function HeroBackground() {
           >
             <defs>
               <linearGradient id="hero-beam" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="rgb(var(--color-teal-700))" stopOpacity="0" />
-                <stop offset="0.5" stopColor="rgb(var(--color-teal-700))" stopOpacity="0.32" />
-                <stop offset="1" stopColor="rgb(var(--color-teal-700))" stopOpacity="0" />
+                <stop offset="0" stopColor="rgb(var(--color-aqua))" stopOpacity="0" />
+                <stop offset="0.5" stopColor="rgb(var(--color-aqua))" stopOpacity="0.32" />
+                <stop offset="1" stopColor="rgb(var(--color-aqua))" stopOpacity="0" />
               </linearGradient>
             </defs>
             <g opacity="0.4">

@@ -120,9 +120,9 @@ export function Hero() {
               animate={{ clipPath: HEADLINE_OPEN, y: 0 }}
               transition={{ duration: 0.6, delay: CUE.headline, ease: EASE_OUT_QUINT }}
             >
-              <h1 className="text-[clamp(1.75rem,6vw,3.8rem)] font-serif font-semibold leading-[1.1] tracking-[-0.03em] text-neutral-900">
+              <h1 className="text-[clamp(1.75rem,6vw,3.8rem)] font-display font-semibold leading-[1.1] tracking-[-0.03em] text-neutral-900">
                 Çok şubeli müşteri operasyonunuz{' '}
-                <span className="text-brand-teal">tek kontrol panelinde toplanır.</span>
+                <span className="mark-aqua">tek kontrol panelinde toplanır.</span>
               </h1>
             </motion.div>
 

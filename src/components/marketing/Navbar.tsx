@@ -88,10 +88,11 @@ const PRESS_ICON =
  *
  * The pressed colour is a step past hover rather than hover itself: on touch
  * there is no hover to have already spent the teal, and on a pointer the
- * `brand-teal-hovered` token is the design system's own "one state deeper".
+ * Hover mürekkebi indigo'ya (content-primary) koyulaşır; aqua bir YÜZEY
+ * rengidir ve metin olarak 1.50:1 verirdi.
  */
 const PRESS_LINK =
-  'transition-colors duration-medium ease-smooth hover:text-brand-teal active:text-brand-teal-hovered active:duration-instant';
+  'transition-colors duration-medium ease-smooth hover:text-content-primary active:text-accent-fg active:duration-instant';
 
 /**
  * Hover/press fill for a ghost control sitting ON the material. An opaque chip
@@ -254,7 +255,7 @@ function MobileMenu({ onClose }: { onClose: () => void }) {
       <motion.div ref={panelRef} className="absolute inset-x-0 bottom-0 px-3 pb-3" {...sheetMotion}>
         <div className="rounded-2xl bg-surface-overlay p-6 shadow-overlay">
           <div className="mb-4 flex items-center justify-between">
-            <span className="text-xl font-bold tracking-tight text-brand-teal">3CP</span>
+            <span className="text-xl font-bold tracking-tight text-content-primary">3CP</span>
             <div className="flex items-center gap-2">
               <ThemeToggle />
               <button
@@ -332,7 +333,7 @@ export function Navbar() {
                 mark, not a line of running text, so it reads as a target. */}
             <a
               href="#top"
-              className={`text-[20px] font-bold tracking-tight text-brand-teal ${PRESS}`}
+              className={`text-[20px] font-bold tracking-tight text-content-primary ${PRESS}`}
               aria-label="3CP ana sayfa"
             >
               3CP

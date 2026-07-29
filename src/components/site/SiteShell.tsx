@@ -1,0 +1,185 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { MODULES } from '../../data/modules';
+import { CONTACT_EMAIL } from '../../data/content';
+
+const NAV = [
+  { to: '/hakkinda', label: 'Hakkında' },
+  { to: '/moduller', label: 'Modüller' },
+  { to: '/sunum', label: 'Sunum' },
+  { to: '/iletisim', label: 'İletişim' },
+];
+
+/**
+ * Rota değiştiğinde sayfayı başa alır ve odağı ana içeriğe taşır.
+ *
+ * İkincisi çoğu SPA'de atlanır ve klavye/ekran okuyucu kullanıcısı için
+ * gezinmeyi bozar: bağlantıya basıldığında odak eski sayfanın bağlantısında
+ * kalır, yeni içerik "duyulmaz". `smooth` kullanılmaz — kullanıcı zaten
+ * gezinmeyi kendi tetikledi, bir de kaydırma animasyonu izlemesi gerekmez.
+ */
+function useRouteChange(mainRef: React.RefObject<HTMLElement>) {
+  const { pathname } = useLocation();
+  const ilk = useRef(true);
+
+  useEffect(() => {
+    if (ilk.current) {
+      ilk.current = false;
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    mainRef.current?.focus({ preventScroll: true });
+  }, [pathname, mainRef]);
+}
+
+function Header() {
+  const [stuck, setStuck] = useState(false);
+
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        setStuck(window.scrollY > 8);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  return (
+    <header
+      className={`sticky top-0 z-40 bg-surface-page/85 backdrop-blur-md transition-colors duration-medium ease-smooth ${
+        stuck ? 'border-b border-edge-subtle' : 'border-b border-transparent'
+      }`}
+    >
+      <div className="mx-auto flex max-w-container flex-wrap items-center gap-x-8 gap-y-1 px-5 sm:px-8 lg:px-12">
+        <Link
+          to="/"
+          className="inline-flex min-h-[44px] items-center font-display text-[1.28rem] font-bold tracking-[-0.02em] [font-variation-settings:'wdth'_118,'wght'_700]"
+        >
+          3CP<span className="text-accent-fg">.</span>
+        </Link>
+
+        {/* Mobilde linkler GİZLENMEZ, ikinci satırda yatay kayan şeride döner.
+            Gizlemek gezinmeyi tamamen yok ederdi. */}
+        <nav
+          aria-label="Ana menü"
+          className="order-3 -mx-1 w-full overflow-x-auto px-1 [scrollbar-width:none] md:order-none md:ml-auto md:w-auto md:overflow-visible [&::-webkit-scrollbar]:hidden"
+        >
+          <ul className="flex gap-6 md:gap-7">
+            {NAV.map((n) => (
+              <li key={n.to}>
+                <NavLink
+                  to={n.to}
+                  className={({ isActive }) =>
+                    `relative block whitespace-nowrap py-3 text-[0.94rem] transition-colors duration-medium ease-smooth ${
+                      isActive
+                        ? 'text-content-primary'
+                        : 'text-content-secondary hover:text-content-primary'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      {n.label}
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 bottom-1.5 h-[2px] rounded-full bg-brand transition-transform duration-medium ease-smooth ${
+                          isActive ? 'scale-x-100' : 'scale-x-0'
+                        }`}
+                      />
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <Link
+          to="/iletisim"
+          className="ml-auto inline-flex min-h-[44px] items-center rounded-[10px] border border-edge-default px-4 text-[0.94rem] font-semibold transition-colors duration-medium ease-smooth hover:bg-neutral-900/[0.04] md:ml-0"
+        >
+          Demo talep et
+        </Link>
+      </div>
+    </header>
+  );
+}
+
+function Footer() {
+  return (
+    <footer className="mt-24 border-t border-edge-subtle">
+      <div className="mx-auto max-w-container px-5 py-14 sm:px-8 lg:px-12">
+        <div className="grid gap-10 md:grid-cols-[1.2fr_2fr]">
+          <div>
+            <p className="font-display text-[1.28rem] font-bold tracking-[-0.02em] [font-variation-settings:'wdth'_118,'wght'_700]">
+              3CP<span className="text-accent-fg">.</span>
+            </p>
+            <p className="mt-3 max-w-xs text-[0.95rem] leading-relaxed text-content-secondary">
+              Merkezi Müşteri Kontrol Paneli. Çok şubeli restoran zincirleri için
+              müşteri sesi, tek panelde.
+            </p>
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="mt-4 inline-block font-mono text-[0.8rem] tracking-[0.06em] text-content-secondary underline decoration-edge-default underline-offset-4 transition-colors duration-medium ease-smooth hover:text-content-primary"
+            >
+              {CONTACT_EMAIL}
+            </a>
+          </div>
+
+          <nav aria-label="Modüller">
+            <p className="font-mono text-[0.8rem] tracking-[0.06em] text-content-subtle">
+              Modüller
+            </p>
+            <ul className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+              {MODULES.map((m) => (
+                <li key={m.slug}>
+                  <Link
+                    to={`/moduller/${m.slug}`}
+                    className="text-[0.92rem] text-content-secondary transition-colors duration-medium ease-smooth hover:text-content-primary"
+                  >
+                    {m.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+
+        <p className="mt-12 border-t border-edge-subtle pt-6 font-mono text-[0.78rem] tracking-[0.06em] text-content-subtle">
+          © 2026 3CP
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+export function SiteShell() {
+  const mainRef = useRef<HTMLElement>(null);
+  useRouteChange(mainRef);
+
+  return (
+    <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-surface-default focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-overlay focus:outline focus:outline-2 focus:outline-accent"
+      >
+        İçeriğe geç
+      </a>
+      <Header />
+      {/* tabIndex={-1}: rota değişiminde programatik odak hedefi. Klavye
+          sırasına girmez, yalnız odaklanabilir olur. */}
+      <main id="main" ref={mainRef} tabIndex={-1} className="focus:outline-none">
+        <Outlet />
+      </main>
+      <Footer />
+    </>
+  );
+}

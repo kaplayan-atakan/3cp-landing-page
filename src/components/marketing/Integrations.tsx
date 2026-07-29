@@ -26,7 +26,7 @@ function FlowConnector() {
     <div className="relative h-8 w-px overflow-hidden bg-white/20" aria-hidden="true">
       {!reducedMotion && (
         <motion.span
-          className="absolute left-0 top-0 h-2 w-px bg-brand-teal-dark"
+          className="absolute left-0 top-0 h-2 w-px bg-brand-on-dark"
           animate={{ transform: ['translateY(34px)', 'translateY(-10px)'] }}
           transition={{ duration: 2, repeat: Infinity, ease: 'linear', repeatDelay: 1.4 }}
         />
@@ -92,7 +92,7 @@ export function Integrations() {
               Entegrasyon Çatısı
             </span>
           </div>
-          <h2 className="max-w-[900px] text-[clamp(1.5rem,4vw,2.8rem)] font-serif font-semibold leading-[1.15] tracking-[-0.02em] text-white">
+          <h2 className="max-w-[900px] text-[clamp(1.5rem,4vw,2.8rem)] font-display font-semibold leading-[1.15] tracking-[-0.02em] text-white">
             3CP tedarikçilerinizin işini yapmaz — onlarla konuşur
           </h2>
         </div>
@@ -107,12 +107,12 @@ export function Integrations() {
               className="flex flex-col items-center"
               style={reducedMotion ? undefined : { y: diagramY }}
             >
-              {/* Sabit teal-700: brand token dark'ta teal-400'e döner ve üstündeki
-                  beyaz metin ~2.7:1'e düşerdi; kutu sabit koyu bölümün içinde,
-                  iki temada da aynı kalmalı. */}
-              <div className="w-full max-w-[420px] rounded-xl bg-[rgb(var(--color-teal-700))] px-6 py-4 text-center">
-                <p className="font-semibold text-white">3CP Çekirdek</p>
-                <p className="mt-1 text-xs text-white/80">
+              {/* Aqua YÜZEY + indigo mürekkep (7.69:1). Beyaz metin aqua üstünde
+                  1.58:1 verir — paletin mutlak yasağı. Kutu sabit koyu bölümün
+                  içinde ve aqua orada açık bir yüzey olarak zaten ayrışıyor. */}
+              <div className="w-full max-w-[420px] rounded-xl bg-brand px-6 py-4 text-center">
+                <p className="font-semibold text-indigo-fixed">3CP Çekirdek</p>
+                <p className="mt-1 text-xs text-indigo-fixed/80">
                   Sektör ve tedarikçi bağımsız
                 </p>
               </div>
@@ -190,7 +190,7 @@ export function Integrations() {
                       </motion.span>
                     ))}
                     <span
-                      className="mt-1 inline-block h-[1.05em] w-[7px] translate-y-[0.2em] bg-brand-teal-dark"
+                      className="mt-1 inline-block h-[1.05em] w-[7px] translate-y-[0.2em] bg-brand-on-dark"
                       style={{ animation: 'blink3cp 1.1s steps(1) infinite' }}
                       aria-hidden="true"
                     />

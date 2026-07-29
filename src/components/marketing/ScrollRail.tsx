@@ -518,7 +518,7 @@ export function ScrollRail() {
             className={cn(
               'absolute left-1/2 h-px w-2 -translate-x-1/2 transition-transform duration-fast ease-smooth',
               snapPreview === index
-                ? 'scale-x-150 bg-brand-teal'
+                ? 'scale-x-150 bg-content-primary'
                 : 'bg-neutral-400/60',
             )}
             style={{ top: `${tick.ratio * 100}%` }}
@@ -559,7 +559,7 @@ export function ScrollRail() {
             'pointer-events-auto absolute left-1/2 top-0 touch-none select-none rounded-full border bg-surface-raised',
             "before:absolute before:-inset-2 before:content-['']",
             dragging
-              ? 'cursor-grabbing border-brand-teal shadow-overlay'
+              ? 'cursor-grabbing border-content-primary shadow-overlay'
               : 'cursor-grab border-edge-default shadow-raised',
           )}
           style={{
@@ -576,10 +576,10 @@ export function ScrollRail() {
             className="absolute inset-0"
             style={reducedMotion ? undefined : { rotate: handRotate }}
           >
-            <span className="absolute left-1/2 top-1/2 h-[9px] w-[1.5px] -translate-x-1/2 -translate-y-full rounded-full bg-brand-teal" />
+            <span className="absolute left-1/2 top-1/2 h-[9px] w-[1.5px] -translate-x-1/2 -translate-y-full rounded-full bg-content-primary" />
           </motion.div>
           {/* Mil: merkez nokta */}
-          <span className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-teal/60" />
+          <span className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-content-primary/60" />
         </motion.div>
       </div>
     </div>
