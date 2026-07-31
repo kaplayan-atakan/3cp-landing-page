@@ -1,7 +1,14 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { usePrefersReducedMotion } from '../hooks';
-import { Card, PageHead, Section, SectionTitle } from '../components/site/bits';
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { usePrefersReducedMotion } from "../hooks";
+import {
+  Card,
+  PRESS,
+  PRESS_LINK,
+  PageHead,
+  Section,
+  SectionTitle,
+} from "../components/site/bits";
 
 /**
  * /sunum — POC akışının etkileşimli anlatımı.
@@ -15,62 +22,102 @@ import { Card, PageHead, Section, SectionTitle } from '../components/site/bits';
 interface Ornek {
   metin: string;
   kategori: string;
-  duygu: 'Olumsuz' | 'Olumlu' | 'Karışık';
-  kritiklik: 'Yüksek' | 'Orta' | 'Düşük';
+  duygu: "Olumsuz" | "Olumlu" | "Karışık";
+  kritiklik: "Yüksek" | "Orta" | "Düşük";
   ticket: boolean;
   sube: string;
 }
 
 const ORNEKLER: Ornek[] = [
   {
-    metin: 'Sipariş çabuk geldi ama masa geç toplandı, yarım saat bekledik.',
-    kategori: 'Temizlik · Servis hızı',
-    duygu: 'Karışık',
-    kritiklik: 'Orta',
+    metin: "Sipariş çabuk geldi ama masa geç toplandı, yarım saat bekledik.",
+    kategori: "Temizlik · Servis hızı",
+    duygu: "Karışık",
+    kritiklik: "Orta",
     ticket: true,
-    sube: 'Kadıköy',
+    sube: "Kadıköy",
   },
   {
-    metin: 'Yemek soğuktu, üçüncü kez aynı şey oluyor. Bir daha gelmem.',
-    kategori: 'Ürün kalitesi',
-    duygu: 'Olumsuz',
-    kritiklik: 'Yüksek',
+    metin: "Yemek soğuktu, üçüncü kez aynı şey oluyor. Bir daha gelmem.",
+    kategori: "Ürün kalitesi",
+    duygu: "Olumsuz",
+    kritiklik: "Yüksek",
     ticket: true,
-    sube: 'Bornova',
+    sube: "Bornova",
   },
   {
-    metin: 'Personel çok ilgiliydi, çocuğumuza ayrı ilgi gösterdiler. Teşekkürler.',
-    kategori: 'Personel',
-    duygu: 'Olumlu',
-    kritiklik: 'Düşük',
+    metin:
+      "Personel çok ilgiliydi, çocuğumuza ayrı ilgi gösterdiler. Teşekkürler.",
+    kategori: "Personel",
+    duygu: "Olumlu",
+    kritiklik: "Düşük",
     ticket: false,
-    sube: 'Çankaya',
+    sube: "Çankaya",
   },
 ];
 
 const ADIMLAR = [
-  { n: '01', t: 'Misafir yanıtlar', d: 'Masadaki karekod açılır, üyelik istenmez.' },
-  { n: '02', t: 'Metin sınıflanır', d: 'Kategori, duygu ve kritiklik atanır.' },
-  { n: '03', t: 'Kayıt açılır', d: 'Eşiği aşan geri bildirim şikayete döner.' },
+  {
+    n: "01",
+    t: "Misafir yanıtlar",
+    d: "Masadaki karekod açılır, üyelik istenmez.",
+  },
+  { n: "02", t: "Metin sınıflanır", d: "Kategori, duygu ve kritiklik atanır." },
+  { n: "03", t: "Kayıt açılır", d: "Eşiği aşan geri bildirim şikayete döner." },
 ];
+
+/**
+ * Aşamalar arası adım. `--motion-duration-medium` (300ms) ile aynı değer:
+ * kartların kendi opaklık geçişi de o token'ı kullanıyor, yani her aşama bir
+ * öncekinin geçişi biterken başlıyor — zincir kesintisiz okunuyor.
+ *
+ * Eskiden 520ms'ti ve İLK aşama da bekliyordu: toplam 1560ms. `3cp-motion-language`
+ * §2'de böyle bir bant yok ve süre hiçbir bilgi taşımıyordu.
+ */
+const ADIM_MS = 300;
 
 export function Demo() {
   const reduced = usePrefersReducedMotion();
   const [secili, setSecili] = useState(0);
   const [asama, setAsama] = useState<0 | 1 | 2 | 3>(0);
+  const zamanlayicilar = useRef<number[]>([]);
 
   const ornek = ORNEKLER[secili];
 
+  const temizle = () => {
+    zamanlayicilar.current.forEach(window.clearTimeout);
+    zamanlayicilar.current = [];
+  };
+
+  // Sayfadan çıkılırken uçuşan timer kalmasın.
+  useEffect(() => temizle, []);
+
   const calistir = () => {
-    setAsama(0);
-    const gecikme = reduced ? 0 : 520;
-    // reduced-motion'da tüm aşamalar anında açılır; kimse beklemez.
-    window.setTimeout(() => setAsama(1), gecikme);
-    window.setTimeout(() => setAsama(2), gecikme * 2);
-    window.setTimeout(() => setAsama(3), gecikme * 3);
+    // Eski hâlde timer'lar hiç temizlenmiyordu: butona üst üste basmak
+    // zincirleri ÜST ÜSTE biriktiriyor, `sec()` ile sıfırlansa bile eski
+    // timer'lar sonradan ateşleyip aşamayı geri açıyordu.
+    temizle();
+
+    // apple-design §1 (Response): ilk kare BASMA anında gelir. Girdi yolundaki
+    // her gecikme doğrudanlık hissini düşürür; ilk aşama için beklenen 520ms
+    // saf gecikmeydi — kullanıcı zaten butona kendi bastı, ona "çalışıyorum"
+    // demek için yarım saniye boş ekran göstermeye gerek yok.
+    setAsama(1);
+
+    if (reduced) {
+      // Hareket istemeyen kullanıcı zinciri beklemez; tamamı açılır.
+      setAsama(3);
+      return;
+    }
+
+    zamanlayicilar.current.push(
+      window.setTimeout(() => setAsama(2), ADIM_MS),
+      window.setTimeout(() => setAsama(3), ADIM_MS * 2),
+    );
   };
 
   const sec = (i: number) => {
+    temizle();
     setSecili(i);
     setAsama(0);
   };
@@ -98,10 +145,10 @@ export function Demo() {
                 type="button"
                 onClick={() => sec(i)}
                 aria-pressed={secili === i}
-                className={`min-h-[44px] rounded-[12px] border p-4 text-left text-[0.94rem] leading-snug transition-colors duration-medium ease-smooth ${
+                className={`min-h-[44px] rounded-[12px] border p-4 text-left text-[0.94rem] leading-snug ${PRESS} ${
                   secili === i
-                    ? 'border-transparent bg-brand-subtle text-on-brand'
-                    : 'border-edge-default bg-surface-default text-content-secondary hover:bg-neutral-900/[0.03]'
+                    ? "border-transparent bg-brand-subtle text-on-brand"
+                    : "border-edge-default bg-surface-default text-content-secondary hover:bg-neutral-900/[0.03]"
                 }`}
               >
                 <span className="mb-1 block font-mono text-[0.7rem] tracking-[0.06em] opacity-70">
@@ -116,9 +163,9 @@ export function Demo() {
         <button
           type="button"
           onClick={calistir}
-          className="inline-flex min-h-[48px] items-center rounded-[10px] bg-accent px-6 font-semibold text-on-accent transition-transform duration-medium ease-smooth hover:-translate-y-0.5"
+          className={`inline-flex min-h-[48px] items-center rounded-[10px] bg-accent px-6 font-semibold text-on-accent motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 ${PRESS}`}
         >
-          {asama === 0 ? 'Zinciri çalıştır' : 'Yeniden çalıştır'}
+          {asama === 0 ? "Zinciri çalıştır" : "Yeniden çalıştır"}
         </button>
 
         {/* Aşamalar */}
@@ -126,13 +173,15 @@ export function Demo() {
           <li>
             <Card
               className={`h-full p-6 transition-opacity duration-medium ease-smooth ${
-                asama >= 1 ? 'opacity-100' : 'opacity-45'
+                asama >= 1 ? "opacity-100" : "opacity-45"
               }`}
             >
               <p className="font-mono text-[0.74rem] tracking-[0.06em] text-content-subtle">
                 01 · Gelen yanıt
               </p>
-              <p className="mt-3 text-[1rem] leading-relaxed">“{ornek.metin}”</p>
+              <p className="mt-3 text-[1rem] leading-relaxed">
+                “{ornek.metin}”
+              </p>
               <p className="mt-3 font-mono text-[0.76rem] tracking-[0.06em] text-content-subtle">
                 {ornek.sube} · anonim · karekod
               </p>
@@ -142,7 +191,7 @@ export function Demo() {
           <li>
             <Card
               className={`h-full p-6 transition-opacity duration-medium ease-smooth ${
-                asama >= 2 ? 'opacity-100' : 'opacity-45'
+                asama >= 2 ? "opacity-100" : "opacity-45"
               }`}
             >
               <p className="font-mono text-[0.74rem] tracking-[0.06em] text-content-subtle">
@@ -160,11 +209,15 @@ export function Demo() {
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-content-secondary">Kritiklik</dt>
-                    <dd className="text-right font-medium">{ornek.kritiklik}</dd>
+                    <dd className="text-right font-medium">
+                      {ornek.kritiklik}
+                    </dd>
                   </div>
                 </dl>
               ) : (
-                <p className="mt-3 text-[0.95rem] text-content-subtle">Bekliyor…</p>
+                <p className="mt-3 text-[0.95rem] text-content-subtle">
+                  Bekliyor…
+                </p>
               )}
             </Card>
           </li>
@@ -172,7 +225,7 @@ export function Demo() {
           <li>
             <Card
               className={`h-full p-6 transition-opacity duration-medium ease-smooth ${
-                asama >= 3 ? 'opacity-100' : 'opacity-45'
+                asama >= 3 ? "opacity-100" : "opacity-45"
               }`}
             >
               <p className="font-mono text-[0.74rem] tracking-[0.06em] text-content-subtle">
@@ -181,33 +234,42 @@ export function Demo() {
               {asama >= 3 ? (
                 ornek.ticket ? (
                   <>
-                    <p className="mt-3 text-[1rem] font-medium">Şikayet kaydı açıldı</p>
+                    <p className="mt-3 text-[1rem] font-medium">
+                      Şikayet kaydı açıldı
+                    </p>
                     <p className="mt-2 text-[0.95rem] leading-relaxed text-content-secondary">
-                      Sahibi atandı, süre işlemeye başladı. Operatör bunu açmak için
-                      rapor beklemez.
+                      Sahibi atandı, süre işlemeye başladı. Operatör bunu açmak
+                      için rapor beklemez.
                     </p>
                   </>
                 ) : (
                   <>
-                    <p className="mt-3 text-[1rem] font-medium">Kayıt açılmadı</p>
+                    <p className="mt-3 text-[1rem] font-medium">
+                      Kayıt açılmadı
+                    </p>
                     <p className="mt-2 text-[0.95rem] leading-relaxed text-content-secondary">
-                      Olumlu geri bildirim eşiği aşmadı; havuzda etiketiyle birlikte
-                      eğilim ölçümüne katılır.
+                      Olumlu geri bildirim eşiği aşmadı; havuzda etiketiyle
+                      birlikte eğilim ölçümüne katılır.
                     </p>
                   </>
                 )
               ) : (
-                <p className="mt-3 text-[0.95rem] text-content-subtle">Bekliyor…</p>
+                <p className="mt-3 text-[0.95rem] text-content-subtle">
+                  Bekliyor…
+                </p>
               )}
             </Card>
           </li>
         </ol>
 
         <p className="mt-6 max-w-[68ch] rounded-[12px] border border-edge-default p-4 text-[0.92rem] leading-relaxed text-content-secondary">
-          <strong className="font-semibold text-content-primary">Bu bir canlandırmadır.</strong>{' '}
+          <strong className="font-semibold text-content-primary">
+            Bu bir canlandırmadır.
+          </strong>{" "}
           Yukarıdaki sınıflandırma gerçek bir dil modeli çağrısı değil, önceden
           tanımlı örneklerdir. Gerçek sistemde metin gömme ve örnek tabanlı
-          sınıflandırmadan geçer; model emin değilse kayıt insan incelemesine düşer.
+          sınıflandırmadan geçer; model emin değilse kayıt insan incelemesine
+          düşer.
         </p>
       </Section>
 
@@ -233,7 +295,7 @@ export function Demo() {
         <p className="mt-6">
           <Link
             to="/moduller/yapay-zeka"
-            className="inline-flex min-h-[44px] items-center gap-2 font-semibold underline decoration-edge-default underline-offset-4 transition-colors duration-medium ease-smooth hover:decoration-content-primary"
+            className={`inline-flex min-h-[44px] items-center gap-2 font-semibold underline decoration-edge-default underline-offset-4 hover:decoration-content-primary ${PRESS_LINK}`}
           >
             Sınıflandırma katmanının detayı
             <span aria-hidden="true">→</span>

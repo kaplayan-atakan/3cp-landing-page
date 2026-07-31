@@ -1,6 +1,11 @@
-import { Link } from 'react-router-dom';
-import { MODULES } from '../data/modules';
-import { FazBadge, PageHead, Section } from '../components/site/bits';
+import { Link } from "react-router-dom";
+import { MODULES } from "../data/modules";
+import {
+  FazBadge,
+  PRESS_CARD,
+  PageHead,
+  Section,
+} from "../components/site/bits";
 
 /** /moduller — 13 modülün dizini. Her kart kendi sayfasına gider. */
 export function Modules() {
@@ -18,7 +23,7 @@ export function Modules() {
             <li key={m.slug}>
               <Link
                 to={`/moduller/${m.slug}`}
-                className="group flex h-full flex-col rounded-[14px] border border-edge-subtle bg-surface-default p-6 shadow-raised transition-transform duration-medium ease-smooth hover:-translate-y-0.5"
+                className={`group flex h-full flex-col rounded-[14px] border border-edge-subtle bg-surface-default p-6 shadow-raised ${PRESS_CARD}`}
               >
                 <div className="mb-3 flex items-center gap-3">
                   <FazBadge faz={m.faz} />
@@ -43,7 +48,9 @@ export function Modules() {
                   Modülü incele
                   <span
                     aria-hidden="true"
-                    className="transition-transform duration-medium ease-smooth group-hover:translate-x-1"
+                    // Ok, gideceği yönü işaret eder (apple-design §8). 300ms bir
+                    // mikro etkileşim için bandın (150-250ms) dışındaydı.
+                    className="transition-transform duration-fast ease-smooth group-hover:translate-x-1 group-active:translate-x-1.5"
                   >
                     →
                   </span>

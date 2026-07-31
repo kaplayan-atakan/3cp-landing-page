@@ -1,6 +1,12 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
-import { getModule, moduleNeighbours } from '../data/modules';
-import { Card, FazBadge, Section, SectionTitle } from '../components/site/bits';
+import { Link, Navigate, useParams } from "react-router-dom";
+import { getModule, moduleNeighbours } from "../data/modules";
+import {
+  Card,
+  FazBadge,
+  PRESS_LINK,
+  Section,
+  SectionTitle,
+} from "../components/site/bits";
 
 /**
  * /moduller/:slug — 13 modülün tamamı bu TEK bileşenden render edilir.
@@ -21,7 +27,7 @@ export function ModuleDetail() {
         <nav aria-label="Konum" className="mb-6">
           <Link
             to="/moduller"
-            className="inline-flex min-h-[44px] items-center gap-2 font-mono text-[0.78rem] tracking-[0.06em] text-content-secondary transition-colors duration-medium ease-smooth hover:text-content-primary"
+            className={`inline-flex min-h-[44px] items-center gap-2 font-mono text-[0.78rem] tracking-[0.06em] text-content-secondary hover:text-content-primary ${PRESS_LINK}`}
           >
             <span aria-hidden="true">←</span> Modüller
           </Link>
@@ -92,7 +98,7 @@ export function ModuleDetail() {
               <li
                 key={s.path}
                 className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-4 ${
-                  i > 0 ? 'border-t border-edge-subtle' : ''
+                  i > 0 ? "border-t border-edge-subtle" : ""
                 }`}
               >
                 <span className="text-[1rem]">{s.label}</span>
@@ -130,7 +136,7 @@ export function ModuleDetail() {
               <span className="font-mono text-[0.74rem] tracking-[0.06em] text-content-subtle">
                 ← Önceki
               </span>
-              <span className="font-semibold transition-colors duration-medium ease-smooth group-hover:text-accent-fg">
+              <span className="font-semibold transition-colors duration-fast ease-smooth group-hover:text-accent-fg group-active:text-accent-fg">
                 {prev.title}
               </span>
             </Link>
@@ -145,7 +151,7 @@ export function ModuleDetail() {
               <span className="font-mono text-[0.74rem] tracking-[0.06em] text-content-subtle">
                 Sonraki →
               </span>
-              <span className="font-semibold transition-colors duration-medium ease-smooth group-hover:text-accent-fg">
+              <span className="font-semibold transition-colors duration-fast ease-smooth group-hover:text-accent-fg group-active:text-accent-fg">
                 {next.title}
               </span>
             </Link>
