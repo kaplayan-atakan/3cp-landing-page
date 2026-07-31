@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { MODULES } from "../data/modules";
 import {
   FazBadge,
@@ -6,6 +5,7 @@ import {
   PageHead,
   Section,
 } from "../components/site/bits";
+import { TransitionLink } from "../components/site/TransitionLink";
 
 /** /moduller — 13 modülün dizini. Her kart kendi sayfasına gider. */
 export function Modules() {
@@ -21,8 +21,9 @@ export function Modules() {
         <ul className="grid gap-4 md:grid-cols-2">
           {MODULES.map((m) => (
             <li key={m.slug}>
-              <Link
+              <TransitionLink
                 to={`/moduller/${m.slug}`}
+                sharedName
                 className={`group flex h-full flex-col rounded-[14px] border border-edge-subtle bg-surface-default p-6 shadow-raised ${PRESS_CARD}`}
               >
                 <div className="mb-3 flex items-center gap-3">
@@ -32,7 +33,12 @@ export function Modules() {
                   </span>
                 </div>
 
-                <h2 className="font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.014em] [font-variation-settings:'wdth'_110,'wght'_600]">
+                {/* Paylaşılan öğe: tık anında `modul-basligi` adını BU başlık
+                    alır ve hedef sayfanın h1'ine morph eder (apple-design §7). */}
+                <h2
+                  data-vt-target
+                  className="font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.014em] [font-variation-settings:'wdth'_110,'wght'_600]"
+                >
                   {m.title}
                 </h2>
 
@@ -55,7 +61,7 @@ export function Modules() {
                     →
                   </span>
                 </span>
-              </Link>
+              </TransitionLink>
             </li>
           ))}
         </ul>

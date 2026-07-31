@@ -9,6 +9,7 @@ import {
   Section,
   SectionTitle,
 } from "../components/site/bits";
+import { TransitionLink } from "../components/site/TransitionLink";
 
 /**
  * Ana sayfa — reklam panosu üslubu.
@@ -123,20 +124,24 @@ export function Home() {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {MODULES.map((m) => (
             <li key={m.slug}>
-              <Link
+              <TransitionLink
                 to={`/moduller/${m.slug}`}
+                sharedName
                 className={`group flex h-full flex-col rounded-[14px] border border-edge-subtle bg-surface-default p-5 shadow-raised ${PRESS_CARD}`}
               >
                 <span className="font-mono text-[0.72rem] tracking-[0.06em] text-content-subtle">
                   {m.faz}
                 </span>
-                <span className="mt-2 font-display text-[1.1rem] font-semibold leading-tight tracking-[-0.012em] [font-variation-settings:'wdth'_108,'wght'_600]">
+                <span
+                  data-vt-target
+                  className="mt-2 font-display text-[1.1rem] font-semibold leading-tight tracking-[-0.012em] [font-variation-settings:'wdth'_108,'wght'_600]"
+                >
                   {m.title}
                 </span>
                 <span className="mt-2 text-[0.92rem] leading-relaxed text-content-secondary">
                   {m.tagline}
                 </span>
-              </Link>
+              </TransitionLink>
             </li>
           ))}
         </ul>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { MODULES } from "../../data/modules";
 import { CONTACT_EMAIL } from "../../data/content";
@@ -23,12 +23,25 @@ function useRouteChange(mainRef: React.RefObject<HTMLElement>) {
   const { pathname } = useLocation();
   const ilk = useRef(true);
 
-  useEffect(() => {
+  // `useLayoutEffect`, `useEffect` DEĞİL — ve bu View Transitions yüzünden.
+  // Router rota değişimini `startViewTransition` geri çağrımı içinde senkron
+  // uyguluyor; yeni anlık görüntü o geri çağrım biter bitmez alınıyor. Pasif
+  // effect o ana kadar çalışmadığı için kaydırma sıfırlaması GEÇ kalıyor ve
+  // yeni sayfa eski kaydırma konumunda fotoğraflanıyordu (ölçüldü: geçiş
+  // ortasında sayfa 162px aşağıdan başlamış görünüyordu). Layout effect aynı
+  // senkron commit içinde koşar, yani görüntü alınmadan önce.
+  useLayoutEffect(() => {
     if (ilk.current) {
       ilk.current = false;
       return;
     }
     window.scrollTo({ top: 0, behavior: "auto" });
+  }, [pathname]);
+
+  // Odak taşıma görsel değil, erişilebilirlik işi; geçişin karesine girmesi
+  // gerekmiyor, bu yüzden pasif effect'te kalıyor.
+  useEffect(() => {
+    if (ilk.current) return;
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname, mainRef]);
 }
@@ -105,6 +118,10 @@ function Header() {
     // §12). Sınıfın tek işi, prefers-reduced-transparency açıkken yüzeyi opak
     // hâle getirmek — karşılığı src/index.css'te.
     <header
+      // `view-transition-name`: kabuk rota geçişinde kıpırdamaz — karşılığı
+      // index.css'te. Çerçevenin sabit kalması, hareketin taşıdığı bilgiyi
+      // "içerik değişti"ye indirger (apple-design §7).
+      style={{ viewTransitionName: "site-basligi" }}
       className={`material-chrome sticky top-0 z-40 bg-surface-page/85 backdrop-blur-md transition-colors duration-medium ease-smooth ${
         stuck ? "border-b border-edge-subtle" : "border-b border-transparent"
       }`}
@@ -173,7 +190,10 @@ function Header() {
 
 function Footer() {
   return (
-    <footer className="mt-24 border-t border-edge-subtle">
+    <footer
+      style={{ viewTransitionName: "site-altligi" }}
+      className="mt-24 border-t border-edge-subtle"
+    >
       <div className="mx-auto max-w-container px-5 py-14 sm:px-8 lg:px-12">
         <div className="grid gap-10 md:grid-cols-[1.2fr_2fr]">
           <div>
@@ -238,6 +258,8 @@ export function SiteShell() {
         id="main"
         ref={mainRef}
         tabIndex={-1}
+        // Rota geçişinde solup ölçeklenen tek katman burası; kabuk sabit kalır.
+        style={{ viewTransitionName: "sayfa-govdesi" }}
         className="focus:outline-none"
       >
         <Outlet />
