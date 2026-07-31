@@ -502,6 +502,25 @@ data router'dan geliyor (`createBrowserRouter` + `RouterProvider`, declarative r
 tree-shake ettiği veri katmanını da getiriyor). Bilinçli bir bedel — §9(a)'daki ölçüm,
 geçişin doğru çalışmasının başka yolu olmadığını gösteriyor.
 
+### Rota regresyon testi (data router göçü sonrası)
+
+Routing mimarisi değiştiği için 7 rotanın tamamı yeniden sınandı:
+
+| Rota | Sonuç |
+| :-- | :-- |
+| `/`, `/hakkinda`, `/moduller`, `/moduller/anket`, `/sunum`, `/iletisim` | Hepsi doğru h1 + nav + footer ile render oldu |
+| `/bilinmeyen-yol` | `/`'a yönlendi (SPA fallback davranışı korundu) |
+| Tarayıcı **geri** düğmesi | `/moduller/anket` → `/moduller`, h1 doğru |
+
+**Bir kez görülen ve kovalanan hata:** ilk taramada tek bir
+`PAGEERROR: Transition was skipped` çıktı. Üç gerçekçi senaryoda tekrar
+üretilmeye çalışıldı — tek tık, geri düğmesi ve **geçiş sürerken ikinci
+bağlantıya tıklama (kesme)** — **üçünde de sıfır hata**. Hata yalnız test
+betiğinin ardışık `page.goto()` (tam sayfa yükleme) döngüsünde ortaya çıktı;
+bekleyen bir geçişin üstüne belge navigasyonu binmesi tarayıcının geçişi
+"skipped" ile iptal etmesine yol açıyor. Kullanıcının erişebileceği bir yol
+değil, test artefaktı. Susturulmadı, buraya yazıldı.
+
 ## 14. Dilim 2 — doğrulanamayanlar
 
 | Ne | Neden |
