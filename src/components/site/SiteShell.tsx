@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { MODULES } from '../../data/modules';
-import { CONTACT_EMAIL } from '../../data/content';
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { MODULES } from "../../data/modules";
+import { CONTACT_EMAIL } from "../../data/content";
+import { PRESS, PRESS_LINK } from "./bits";
 
 const NAV = [
-  { to: '/hakkinda', label: 'Hakkında' },
-  { to: '/moduller', label: 'Modüller' },
-  { to: '/sunum', label: 'Sunum' },
-  { to: '/iletisim', label: 'İletişim' },
+  { to: "/hakkinda", label: "Hakkında" },
+  { to: "/moduller", label: "Modüller" },
+  { to: "/sunum", label: "Sunum" },
+  { to: "/iletisim", label: "İletişim" },
 ];
 
 /**
@@ -27,13 +28,60 @@ function useRouteChange(mainRef: React.RefObject<HTMLElement>) {
       ilk.current = false;
       return;
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: "auto" });
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname, mainRef]);
 }
 
+/**
+ * Yatay kayan şeridin kenar solması (apple-design §12 "scroll edge effects",
+ * §8 "hareketin yönünü işaret et").
+ *
+ * Şerit `scrollbar-width: none` ile scrollbar'ını da gizliyor; kenarda daha
+ * fazla bağlantı olduğuna dair başka hiçbir ipucu yoktu — içerik sert kırpılıp
+ * bitiyordu.
+ *
+ * Maske KOŞULLUDUR ve yalnız gerçekten taşan kenarda görünür. Koşulsuz maske
+ * taşma olmayan genişliklerde ilk bağlantının solunu boşuna soldurur; ölçüldü:
+ * 390px'te scrollWidth === clientWidth (335 = 335), 320px'te 304 > 265. Yani
+ * "her zaman solt" çözümü yaygın telefon genişliğinde saf bir gerileme olurdu.
+ *
+ * Maske statiktir — animasyonlanmaz, `3cp-motion-language` §1'in "filter/mask
+ * statik kullan" kuralına uyar. md'den itibaren taşma zaten yok, maske kendi
+ * kendine kapanır.
+ */
+function useEdgeFade(ref: React.RefObject<HTMLElement>) {
+  const [edges, setEdges] = useState({ start: false, end: false });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      // 1px tolerans: kesirli piksel genişliklerinde tam eşitlik yakalanmaz.
+      setEdges({ start: el.scrollLeft > 1, end: el.scrollLeft < max - 1 });
+    };
+    measure();
+    el.addEventListener("scroll", measure, { passive: true });
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", measure);
+      ro.disconnect();
+    };
+  }, [ref]);
+
+  return edges;
+}
+
 function Header() {
   const [stuck, setStuck] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const edges = useEdgeFade(navRef);
+  const maskImage =
+    edges.start || edges.end
+      ? `linear-gradient(to right, ${edges.start ? "transparent" : "#000"}, #000 16px, #000 calc(100% - 16px), ${edges.end ? "transparent" : "#000"})`
+      : undefined;
 
   useEffect(() => {
     let raf = 0;
@@ -44,32 +92,38 @@ function Header() {
         setStuck(window.scrollY > 8);
       });
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener("scroll", onScroll);
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);
 
   return (
+    // `material-chrome`: içerik ALTINDAN akan yarı saydam katman (apple-design
+    // §12). Sınıfın tek işi, prefers-reduced-transparency açıkken yüzeyi opak
+    // hâle getirmek — karşılığı src/index.css'te.
     <header
-      className={`sticky top-0 z-40 bg-surface-page/85 backdrop-blur-md transition-colors duration-medium ease-smooth ${
-        stuck ? 'border-b border-edge-subtle' : 'border-b border-transparent'
+      className={`material-chrome sticky top-0 z-40 bg-surface-page/85 backdrop-blur-md transition-colors duration-medium ease-smooth ${
+        stuck ? "border-b border-edge-subtle" : "border-b border-transparent"
       }`}
     >
       <div className="mx-auto flex max-w-container flex-wrap items-center gap-x-8 gap-y-1 px-5 sm:px-8 lg:px-12">
         <Link
           to="/"
-          className="inline-flex min-h-[44px] items-center font-display text-[1.28rem] font-bold tracking-[-0.02em] [font-variation-settings:'wdth'_118,'wght'_700]"
+          className={`inline-flex min-h-[44px] items-center font-display text-[1.28rem] font-bold tracking-[-0.02em] [font-variation-settings:'wdth'_118,'wght'_700] ${PRESS}`}
         >
           3CP<span className="text-accent-fg">.</span>
         </Link>
 
         {/* Mobilde linkler GİZLENMEZ, ikinci satırda yatay kayan şeride döner.
-            Gizlemek gezinmeyi tamamen yok ederdi. */}
+            Gizlemek gezinmeyi tamamen yok ederdi. Kenar solması için
+            `useEdgeFade`'in başındaki nota bak. */}
         <nav
+          ref={navRef}
           aria-label="Ana menü"
+          style={{ maskImage, WebkitMaskImage: maskImage }}
           className="order-3 -mx-1 w-full overflow-x-auto px-1 [scrollbar-width:none] md:order-none md:ml-auto md:w-auto md:overflow-visible [&::-webkit-scrollbar]:hidden"
         >
           <ul className="flex gap-6 md:gap-7">
@@ -78,20 +132,24 @@ function Header() {
                 <NavLink
                   to={n.to}
                   className={({ isActive }) =>
-                    `relative block whitespace-nowrap py-3 text-[0.94rem] transition-colors duration-medium ease-smooth ${
+                    `relative block whitespace-nowrap py-3 text-[0.94rem] ${PRESS_LINK} ${
                       isActive
-                        ? 'text-content-primary'
-                        : 'text-content-secondary hover:text-content-primary'
+                        ? "text-content-primary"
+                        : "text-content-secondary hover:text-content-primary"
                     }`
                   }
                 >
                   {({ isActive }) => (
                     <>
                       {n.label}
+                      {/* Giriş ve çıkış AYNI yolda: aynı özellik, aynı iki
+                          değer, aynı eğri (apple-design §7). Süre 300ms'den
+                          150ms'e indi — bir durum göstergesi mikro etkileşimdir
+                          (`3cp-motion-language` §2: 150-250ms bandı). */}
                       <span
                         aria-hidden="true"
-                        className={`absolute inset-x-0 bottom-1.5 h-[2px] rounded-full bg-brand transition-transform duration-medium ease-smooth ${
-                          isActive ? 'scale-x-100' : 'scale-x-0'
+                        className={`absolute inset-x-0 bottom-1.5 h-[2px] rounded-full bg-brand transition-transform duration-fast ease-smooth ${
+                          isActive ? "scale-x-100" : "scale-x-0"
                         }`}
                       />
                     </>
@@ -104,7 +162,7 @@ function Header() {
 
         <Link
           to="/iletisim"
-          className="ml-auto inline-flex min-h-[44px] items-center rounded-[10px] border border-edge-default px-4 text-[0.94rem] font-semibold transition-colors duration-medium ease-smooth hover:bg-neutral-900/[0.04] md:ml-0"
+          className={`ml-auto inline-flex min-h-[44px] items-center rounded-[10px] border border-edge-default px-4 text-[0.94rem] font-semibold hover:bg-neutral-900/[0.04] md:ml-0 ${PRESS}`}
         >
           Demo talep et
         </Link>
@@ -123,12 +181,12 @@ function Footer() {
               3CP<span className="text-accent-fg">.</span>
             </p>
             <p className="mt-3 max-w-xs text-[0.95rem] leading-relaxed text-content-secondary">
-              Merkezi Müşteri Kontrol Paneli. Çok şubeli restoran zincirleri için
-              müşteri sesi, tek panelde.
+              Merkezi Müşteri Kontrol Paneli. Çok şubeli restoran zincirleri
+              için müşteri sesi, tek panelde.
             </p>
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="mt-4 inline-block font-mono text-[0.8rem] tracking-[0.06em] text-content-secondary underline decoration-edge-default underline-offset-4 transition-colors duration-medium ease-smooth hover:text-content-primary"
+              className={`mt-4 inline-block font-mono text-[0.8rem] tracking-[0.06em] text-content-secondary underline decoration-edge-default underline-offset-4 hover:text-content-primary ${PRESS_LINK}`}
             >
               {CONTACT_EMAIL}
             </a>
@@ -143,7 +201,7 @@ function Footer() {
                 <li key={m.slug}>
                   <Link
                     to={`/moduller/${m.slug}`}
-                    className="text-[0.92rem] text-content-secondary transition-colors duration-medium ease-smooth hover:text-content-primary"
+                    className={`text-[0.92rem] text-content-secondary hover:text-content-primary ${PRESS_LINK}`}
                   >
                     {m.title}
                   </Link>
@@ -176,7 +234,12 @@ export function SiteShell() {
       <Header />
       {/* tabIndex={-1}: rota değişiminde programatik odak hedefi. Klavye
           sırasına girmez, yalnız odaklanabilir olur. */}
-      <main id="main" ref={mainRef} tabIndex={-1} className="focus:outline-none">
+      <main
+        id="main"
+        ref={mainRef}
+        tabIndex={-1}
+        className="focus:outline-none"
+      >
         <Outlet />
       </main>
       <Footer />

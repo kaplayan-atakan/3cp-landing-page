@@ -1,4 +1,44 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
+
+/* ------------------------------------------------------------------ */
+/* Etkileşim sözlüğü — basma geri bildirimi                            */
+/* ------------------------------------------------------------------ */
+
+/*
+ * apple-design §1 (Response): vurgu bırakmada değil, parmağın DEĞDİĞİ anda
+ * gelir. `:active` pointer-down'da tetiklenir, bu yüzden CSS tek başına
+ * yeterlidir — JS gerekmez.
+ *
+ * Süre kararı, 3CP kısıtı altında: apple-design basma için ~100ms öneriyor.
+ * `3cp-motion-language` §2 "yeni sabit süre yazma — token kullan" diyor ve
+ * repoda 100ms token'ı YOK. En yakın izinli değer `--motion-duration-instant`
+ * (120ms); apple'ın 100ms'i oraya sıkıştırıldı. Hover ise mikro etkileşim
+ * bandının (150-250ms) tabanı olan `fast` = 150ms'e çekildi — repo bugüne
+ * kadar hover'ı `medium` = 300ms ile yapıyordu, bandın dışında.
+ *
+ * `transition-all` bilinçli olarak kullanılmıyor (§10 kırmızı bayrak): neyin
+ * geçiş yaptığı tek tek adlandırılır, yoksa odak halkası da geçiş yapar.
+ */
+
+/** Butonlar ve pill CTA'lar — basmada 0.97'ye çöker. */
+export const PRESS =
+  "transition-[transform,background-color,border-color,color] duration-fast ease-smooth motion-safe:active:scale-[0.97] active:duration-instant";
+
+/**
+ * Metin bağlantıları. Ölçek küçültmek satır içi metinde titreme gibi okunur;
+ * burada geri bildirim mürekkebin ANINDA koyulaşmasıdır — hover hedefiyle
+ * aynı renk, ama 120ms'de ve bırakmayı beklemeden.
+ */
+export const PRESS_LINK =
+  "transition-[color,text-decoration-color,background-color] duration-fast ease-smooth active:text-content-primary active:decoration-content-primary active:duration-instant";
+
+/**
+ * Kart büyüklüğündeki bağlantı yüzeyleri. 0.97 bir kartta abartılı kaçar;
+ * 0.99 yeter. Basma ayrıca hover kaldırmasını geri alır — parmak yüzeyi
+ * yukarı değil, AŞAĞI iter (apple-design §8: ara kareler sonucu işaret eder).
+ */
+export const PRESS_CARD =
+  "transition-transform duration-fast ease-smooth motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.99] active:duration-instant";
 
 /** Sayfa üstü: mono etiket + geniş display başlık + isteğe bağlı giriş metni. */
 export function PageHead({
@@ -15,10 +55,17 @@ export function PageHead({
   return (
     <header className="mx-auto max-w-container px-5 pb-14 pt-16 sm:px-8 sm:pt-20 lg:px-12">
       <p className="mb-5 flex items-center gap-3 font-mono text-[0.8rem] tracking-[0.06em] text-content-subtle">
-        <span aria-hidden="true" className="h-[2px] w-7 rounded-full bg-brand" />
+        <span
+          aria-hidden="true"
+          className="h-[2px] w-7 rounded-full bg-brand"
+        />
         {eyebrow}
       </p>
-      <h1 className="max-w-[16ch] font-display text-[clamp(2.4rem,6vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.022em] [font-variation-settings:'wdth'_114,'wght'_700]">
+      {/* Tracking boyuta göre kademelenir (apple-design §15): harfler büyüdükçe
+          aralarındaki boşluk optik olarak açılır, bu yüzden tek bir em değeri
+          ölçeğin bir ucunda daima yanlıştır. 2.4rem→4.6rem aralığı üç kademeye
+          bölündü. Leading zaten boyutla ters çalışıyordu (0.98), korundu. */}
+      <h1 className="max-w-[16ch] font-display text-[clamp(2.4rem,6vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.014em] sm:tracking-[-0.019em] lg:tracking-[-0.024em] [font-variation-settings:'wdth'_114,'wght'_700]">
         {title}
       </h1>
       {lede && (
@@ -34,7 +81,7 @@ export function PageHead({
 /** Bölüm sarmalayıcı — dikey nefes TEK yerden gelir. */
 export function Section({
   children,
-  className = '',
+  className = "",
   labelledBy,
 }: {
   children: ReactNode;
@@ -51,11 +98,17 @@ export function Section({
   );
 }
 
-export function SectionTitle({ id, children }: { id?: string; children: ReactNode }) {
+export function SectionTitle({
+  id,
+  children,
+}: {
+  id?: string;
+  children: ReactNode;
+}) {
   return (
     <h2
       id={id}
-      className="mb-8 max-w-[24ch] font-display text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-[1.08] tracking-[-0.018em] [font-variation-settings:'wdth'_110,'wght'_600]"
+      className="mb-8 max-w-[24ch] font-display text-[clamp(1.6rem,3vw,2.4rem)] font-semibold leading-[1.08] tracking-[-0.012em] lg:tracking-[-0.018em] [font-variation-settings:'wdth'_110,'wght'_600]"
     >
       {children}
     </h2>
@@ -65,7 +118,7 @@ export function SectionTitle({ id, children }: { id?: string; children: ReactNod
 /** Kart yüzeyi — L2, saç teli kenar, iki katmanlı indigo gölge. */
 export function Card({
   children,
-  className = '',
+  className = "",
 }: {
   children: ReactNode;
   className?: string;

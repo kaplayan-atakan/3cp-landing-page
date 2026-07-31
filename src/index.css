@@ -99,6 +99,26 @@
 }
 
 /*
+ * Şeffaflık tercihi — apple-design §14 üç bağımsız sinyalden ikincisi.
+ * Yarı saydam üst çubuk, tercihi kapatan kullanıcıda OPAK yüzeye döner ve
+ * blur tamamen kalkar (bulanıklık bir okunabilirlik maliyetidir, dekor değil).
+ *
+ * Renk icat edilmiyor: aynı L1 sayfa zemini, yalnız opaklık 1'e çıkıyor —
+ * `3cp-brand-system` §1'in "beşinci renk yasağı" korunur.
+ *
+ * Katman notu: bu blok `@tailwind utilities`ten SONRA ve katmansız yazıldı;
+ * `.material-chrome` ile `.bg-surface-page/85` aynı özgüllükte (0,1,0), kaynak
+ * sırası kazandırır. Yukarıdaki reduced-motion bloğu da aynı yolla çalışıyor.
+ */
+@media (prefers-reduced-transparency: reduce) {
+  .material-chrome {
+    background-color: rgb(var(--color-background-page));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/*
  * Higher-contrast preference: the base theme targets AA, this is the takviye on
  * top. Borders are the first thing to disappear for a low-vision user, so bind
  * them to the text tokens (they carry that theme's full contrast) and thicken
