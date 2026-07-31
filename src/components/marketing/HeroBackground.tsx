@@ -1,7 +1,7 @@
-import { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'motion/react';
-import { usePrefersReducedMotion } from '../../hooks';
-import { GrainOverlay } from '../primitives';
+import { useRef } from "react";
+import { motion, useScroll, useTransform } from "motion/react";
+import { usePrefersReducedMotion } from "../../hooks";
+import { GrainOverlay } from "../primitives";
 
 /**
  * GPU-free hero background. Token-bound radial gradients over a near-white base,
@@ -32,7 +32,7 @@ export function HeroBackground() {
   // reaches the top of the viewport — i.e. the scrub spans the hero's height.
   const { scrollYProgress } = useScroll({
     target: backgroundRef,
-    offset: ['start start', 'end start'],
+    offset: ["start start", "end start"],
   });
   const washY = useTransform(scrollYProgress, [0, 1], [0, -60]);
   const washOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.35]);
@@ -48,17 +48,21 @@ export function HeroBackground() {
         style={reducedMotion ? undefined : { y: washY, opacity: washOpacity }}
       >
         <div
-          className={`absolute inset-0 ${reducedMotion ? '' : 'motion-safe:animate-[heroDrift_28s_ease-in-out_infinite_alternate]'}`}
+          // `ease-in-out` idi. `3cp-motion-language` §3 bunu iki kez yasaklıyor:
+          // ease/ease-in-out hiçbir yerde kullanılmaz, ve sonsuz döngülerde
+          // İZİNLİ TEK eğri `linear`dır. Sonsuz alternate bir sürüklenmede
+          // ease-in-out ayrıca her dönüş noktasında görünür bir duraklama üretir.
+          className={`absolute inset-0 ${reducedMotion ? "" : "motion-safe:animate-[heroDrift_28s_linear_infinite_alternate]"}`}
           style={{
             backgroundImage:
-              'radial-gradient(1200px 600px at 72% 18%, rgb(var(--color-aqua) / 0.34), transparent 60%),' +
-              'radial-gradient(900px 520px at 18% 88%, rgb(var(--color-aqua) / 0.22), transparent 60%)',
+              "radial-gradient(1200px 600px at 72% 18%, rgb(var(--color-aqua) / 0.34), transparent 60%)," +
+              "radial-gradient(900px 520px at 18% 88%, rgb(var(--color-aqua) / 0.22), transparent 60%)",
           }}
         />
 
         {/* Beam layer — counter-drifts very slowly against the gradient wash. */}
         <div
-          className={`absolute inset-0 ${reducedMotion ? '' : 'motion-safe:animate-[heroDrift_36s_ease-in-out_infinite_alternate-reverse]'}`}
+          className={`absolute inset-0 ${reducedMotion ? "" : "motion-safe:animate-[heroDrift_36s_linear_infinite_alternate-reverse]"}`}
         >
           <svg
             className="absolute inset-0 h-full w-full"
@@ -68,15 +72,48 @@ export function HeroBackground() {
           >
             <defs>
               <linearGradient id="hero-beam" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="rgb(var(--color-aqua))" stopOpacity="0" />
-                <stop offset="0.5" stopColor="rgb(var(--color-aqua))" stopOpacity="0.32" />
-                <stop offset="1" stopColor="rgb(var(--color-aqua))" stopOpacity="0" />
+                <stop
+                  offset="0"
+                  stopColor="rgb(var(--color-aqua))"
+                  stopOpacity="0"
+                />
+                <stop
+                  offset="0.5"
+                  stopColor="rgb(var(--color-aqua))"
+                  stopOpacity="0.32"
+                />
+                <stop
+                  offset="1"
+                  stopColor="rgb(var(--color-aqua))"
+                  stopOpacity="0"
+                />
               </linearGradient>
             </defs>
             <g opacity="0.4">
-              <line x1="820" y1="-80" x2="1520" y2="620" stroke="url(#hero-beam)" strokeWidth="1.5" />
-              <line x1="980" y1="-120" x2="1680" y2="580" stroke="url(#hero-beam)" strokeWidth="1" />
-              <line x1="1120" y1="-60" x2="1760" y2="580" stroke="url(#hero-beam)" strokeWidth="1" />
+              <line
+                x1="820"
+                y1="-80"
+                x2="1520"
+                y2="620"
+                stroke="url(#hero-beam)"
+                strokeWidth="1.5"
+              />
+              <line
+                x1="980"
+                y1="-120"
+                x2="1680"
+                y2="580"
+                stroke="url(#hero-beam)"
+                strokeWidth="1"
+              />
+              <line
+                x1="1120"
+                y1="-60"
+                x2="1760"
+                y2="580"
+                stroke="url(#hero-beam)"
+                strokeWidth="1"
+              />
             </g>
           </svg>
         </div>
