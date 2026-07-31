@@ -298,3 +298,215 @@ Düzenlenen her dosyada `design-system-font-size` uyarıları çıktı (ör. `te
 diğer tasarım skill'lerinin üstüne koyuyor, §4 de ölçeğin **`clamp()` ile akışkan**
 kurulmasını, sabit px kademe listesi yazılmamasını şart koşuyor. Yani bulgu bu repo'nun
 bağlayıcı kuralıyla çelişiyor. Susturulmadı, dokunulmadı, burada kayda geçirildi.
+Kök nedeni ve önerilen çözüm: **§12**.
+
+---
+---
+
+# DİLİM 2
+
+## 9. Rota geçişleri (B) — apple-design §7
+
+Dilim 1'de "sitenin en büyük kalan fırsatı" diye bırakılan madde. Rota değişimi
+`scrollTo(0)` + odak sıçramasıydı; tıklanan kart ile açılan sayfa arasında hiçbir
+uzamsal bağ kurulmuyordu.
+
+### Ne yapıldı
+
+| Katman | Davranış | Madde |
+| :-- | :-- | :-- |
+| `site-basligi` / `site-altligi` | Kabuk geçiş boyunca **kıpırdamaz** | §7 — çerçeve sabit kalınca hareket "içerik değişti" bilgisini taşır |
+| `sayfa-govdesi` | Giriş ve çıkış **aynı yolda**: ölçek+opaklık, biri diğerinin tersi | §7 simetrik yol |
+| `modul-basligi` | Tıklanan kartın **başlığı** hedef sayfanın h1'ine morph eder | §7 "anchored to its source" |
+
+Kayma yerine **ölçek** seçildi: yön (ileri/geri) taşınmadığı için yanlış tahmin edilen
+bir kayma, geri gitmeyi ileri gitmek gibi gösterirdi. Ölçek her iki yönde de doğrudur.
+
+### Ölçülerek bulunan ve düzeltilen üç gerçek hata
+
+Bunlar "çalışıyor herhalde" denip geçilseydi özellik sessizce bozuk kalacaktı.
+
+**(a) `<BrowserRouter>` modunda `<Link viewTransition>` çalışmıyor.**
+Önce elle `startViewTransition(() => flushSync(() => navigate(to)))` yazıldı. Ölçüm:
+eski ve yeni anlık görüntünün **ikisi de eski sayfaydı** (ikisi de `2391.57px`), yani
+geçiş 500ms boyunca aynı içeriği kendisiyle çaprazlıyordu. Sebep: declarative modda
+`navigate` history'yi itip state'i bir abonelik üzerinden güncelliyor, `flushSync` o
+commit'i yakalamıyor. Çözüm: **data router**'a geçiş (`createBrowserRouter` +
+`RouterProvider`). Düzeltme sonrası ölçüm: eski `2391.57px`, yeni `1878.04px` —
+gerçekten iki farklı sayfa.
+
+**(b) Kaydırma sıfırlaması geç kalıyordu.** Ölçülen sıra (`performance.now`):
+
+```
+cb-sonu   5702ms  y=162   ← router'ın geri çağrımı bitti, kaydırma DURUYOR
+scrollTo  5718ms          ← SiteShell'in layout effect'i 16ms GEÇ
+ready     5761ms  y=162   ← yeni görüntü 162px kaydırılmış hâlde alındı
+```
+
+Sonuç: içerik geçiş boyunca ~104px kaymış görünüyor ve `main`in dev anlık görüntüsü
+yapışkan başlığın üstüne biniyordu (başlık geçiş karesinde tamamen kayboluyordu).
+React'in commit'i geri çağrımın dışında kaldığı için layout effect'e güvenilemiyor;
+sıfırlama **gezinmeden önceye** alındı. `ready`de ölçülen kaydırma artık `3.3px`.
+
+**(c) Komşu modül bağlantılarında paylaşılan ad çakışacaktı.** ModuleDetail'in h1'i
+zaten `modul-basligi` taşıyor; komşu bağlantısına da verilseydi eski tarafta **iki**
+aday olur ve tarayıcı geçişi tamamen iptal ederdi. Komşu bağlantılarından ad kaldırıldı;
+başlık doğrudan başlığa akıyor.
+
+### Üç bağlayıcı kısıt — hepsi ölçülerek doğrulandı
+
+| Kısıt | Ölçüm | Sonuç |
+| :-- | :-- | :-- |
+| reduced-motion'da **tamamen** kapalı | `startViewTransition` çağrı sayısı | **0**, gezinme yine de doğru sayfaya gitti |
+| API yoksa kırılma yok | API `undefined` yapıldı, tıklandı | `/moduller/qr-menu`, h1 "QR Menü" — normal gezinme |
+| Süre/eğri banttan | Geçiş sırasında computed style | `0.5s` + `cubic-bezier(0.16,1,0.3,1)` (expo) / `(0.22,1,0.36,1)` (quint) |
+
+Reduced-motion iki kapıdan geçiyor: `viewTransition` prop'u hiç verilmiyor **ve** CSS'te
+`::view-transition-*` animasyonları kapatılıyor. İkincisi şart, çünkü sayfanın global
+reduced-motion bloğu `*` seçicisiyle yazılmış ve **`*` pseudo-element eşleştirmez**.
+
+`<Link>` semantiği korunuyor: Ctrl+tık testi → yeni sekme açıldı, kaynak sayfa yerinde
+kaldı.
+
+### Süre kararı — 3CP kısıtı yine kazandı
+
+Rota değişimi bir "bölüm girişi"dir → `3cp-motion-language` §2 bandı **400-700ms** →
+`--motion-duration-slow` (500ms). **`medium` (300ms) bilerek seçilmedi:** 300ms hiçbir
+bandın içinde değil (mikro 150-250, bölüm girişi 400-700). apple-design bir rota geçişi
+için daha kısa bir süreyi kaldırırdı; bant kazandı.
+
+### Görsel kanıt
+
+`docs/apple-fluid-audit/vt-1-oncesi.png` · `vt-2-gecis-ortasi.png` · `vt-3-sonrasi.png`.
+Orta kare ölçüm için 10s'ye yavaşlatılarak alındı (**kod değişmedi**, yalnız test
+sırasında CSS enjekte edildi): kabuk sabit, giden sayfa soluyor, "Anket ve NPS" kart
+başlığı ile sayfa başlığı arasında **yolun ortasında** yakalanmış durumda.
+Sayısal karşılığı: `old_baslik` 27px → `new_baslik` 54.26px, genişlik ikisinde de 607px.
+
+---
+
+## 10. Ada ağacı karar dosyası (C)
+
+`docs/ada-agaci-karar.md` yazıldı. **Hiçbir şey silinmedi** — 25 dosyanın kaderi ürün
+kararıdır. Dosya başına tek satır: ne yapıyor · canlıda karşılığı var mı · bağlanırsa
+nereye · yoksa neden silinmeli.
+
+Öneri dağılımı: **BAĞLA 2** (`lib/motion.ts`, `ScrollRail.tsx`) · **BAĞLA adayı 3**
+(`HowItWorks`, `Security`, `RoadmapFaq`) · **SAKLA 8** · **SİL 7** · ebeveyniyle gidecek 5.
+
+Akışkan-arayüz makinesi ayrı işaretlendi: `lib/motion.ts` (dört spring +
+`projectMomentum` + `rubberband` + `velocityFrom`) ve `ScrollRail.tsx`, apple-design
+§2/§5/§6/§9'un repodaki tek gerçek uygulaması. **Bugün `lib/motion.ts`'i tüketen 9
+dosyanın 9'u da ada içinde** — kör silme hareket sözlüğünü de götürür. Karar dosyası
+bunu ayrıca uyarıyor (`asset()` ile çekilen 3 görsel de aynı durumda).
+
+---
+
+## 11. Kalan ada kusurları (A) — ne düzeltildi, ne atlandı
+
+Kapsam bilinçli olarak dar tutuldu: **yalnız BAĞLA / BAĞLA-adayı dosyalar.**
+SİL işaretlilere hiç dokunulmadı.
+
+| Düzeltilen | Kusur | Madde |
+| :-- | :-- | :-- |
+| `ScrollRail` | **§10 histerezisi yoktu.** 1 ray px ≈ 24 scroll px olduğu için basarken oluşan 2px el titremesi sayfayı ~48px zıplatıyordu. 10px eşiği eklendi; eşik aşılmadan bırakılırsa sayfa hiç kıpırdamıyor. Hız geçmişi de eşiğin aşıldığı andan başlıyor (ölü zaman hıza karışırsa devir yavaş yalan söyler). | §10, §5 |
+| `RoadmapFaq` | Tetikleyicide basma geri bildirimi yoktu — dosyadaki ters durum: tıklanamayan kartlar basmaya tepki veriyor, gerçek buton vermiyordu. `py-4` ebeveynden butona taşındı + `min-h-44px` (etkin dokunma alanı ~24px'ti). | §1 |
+| `Security`, `Onboarding` | 45ms ve 50ms stagger'lar 60ms'e çekildi | motion §4 (60-100ms) |
+| `HowItWorks` | Adım numarası ve h3 tracking'i boyuta göre kademelendi | §15 |
+
+**Bilinçli atlananlar ve gerekçeleri:**
+
+| Atlanan | Nerede | Neden |
+| :-- | :-- | :-- |
+| `clip-path` animasyonu | `Hero`, `StepAnalysisMockup` | İkisi de **SİL**/ebeveyni-SİL. Ölü koda emek gömülmedi. |
+| İmleç takipli spotlight | `primitives.tsx` `TiltCard` | **SİL** önerildi: motion §8 "imleci takip eden ışık efekti"ni doğrudan yasaklıyor. Düzeltilecek değil, terk edilecek bir fikir. |
+| Metin katmanı parallax'ı | `CapabilityBento`, `Integrations`, `Step*Mockup` | `CapabilityBento` SİL; `Integrations` SAKLA ve bağlanırsa zaten budanması gerekiyor. Yeniden yazım işi, ucuz düzeltme değil. |
+| 5 eşzamanlı ambient animasyon | `Integrations` | Aynı — bölümün yeniden kurgulanmasını gerektirir. |
+| Marquee duraklatma (WCAG 2.2.2) | `marquee`, `LedTicker` | İkisi de **SİL**. |
+| `pathLength`, 3 iç içe stagger, `opacity:0` dinlenme hâli | `SectorVerticals` | Karar dosyasında "bağlanacaksa baştan yazılmalı" denildi; yamamak yanlış sinyal verirdi. |
+| Uydurma spring'ler (ζ≈3 vb.) | `number-ticker`, `ProductMockup` | Ebeveynleriyle birlikte karara bağlı. |
+| `box-shadow` animasyonu | `primitives`, `SectorProblem` | `SectorProblem` SİL; `primitives`in kaderi ada kararına bağlı. |
+| Snap ipucunun CSS tween'i | `ScrollRail` | Spring'e çevirmek MotionValue'ya bağlamayı gerektiriyor; histerezis kadar ucuz değil. Bağlama kararı verilirse yapılmalı. |
+
+---
+
+## 12. `impeccable` hook ↔ `3cp-brand-system` §4 (D)
+
+### Çelişki
+
+Hook `design-system-font-size` kuralıyla **sabit bir tip ramp'ı** bekliyor;
+`3cp-brand-system` §4 ise ölçeğin **`clamp()` ile akışkan** kurulmasını, "sabit px
+kademe listesi yazma"yı açıkça şart koşuyor. İkisi aynı anda sağlanamaz.
+
+### Ama asıl kök neden bu değil — ölçüldü
+
+| Kontrol | Bulgu |
+| :-- | :-- |
+| `.impeccable/` dizini | **var ama BOŞ** — proje düzeyinde hiç yapılandırma yok |
+| Kökte `DESIGN.md` | **YOK** |
+| Repoda tek `DESIGN.md` | `.claude/skills/stitch-skill/DESIGN.md` — **başka bir skill'in jenerik örnek tasarım sistemi** ("Design System: Taste Standard", Creativity/Density/Variance kadranlarıyla) |
+
+Yani hook, 3CP'nin tip ölçeğini **3CP'nin olmayan bir belgesine** göre ölçüyor. Bulgular
+"3CP kuralını çiğnedin" demiyor; "okuyabildiğim bir 3CP tip ramp'ı yok" diyor. Bu yüzden
+düzenlenen her dosyada, o dosyada ne yazılmış olursa olsun, aynı uyarı çıkıyor — iki
+dilim boyunca tek bir bulgu bile bu turlarda yazılmış bir satırdan gelmedi.
+
+*(Hook'un DESIGN.md'yi tam olarak nasıl çözümlediğini doğrulayamadım — kural motoru bu
+worktree'de değil, eklenti tarafında. Yukarıdaki üç satır doğrulanmış dosya sistemi
+gerçeği; "stitch'inkini okuyor" kısmı çıkarımdır.)*
+
+### Öneri: **hook tarafı değişmeli, `3cp-brand-system` değil**
+
+1. **`3cp-brand-system` bu repoda anayasa.** Kendi §0'ı diğer tüm tasarım skill'lerini
+   açıkça eziyor ve `CLAUDE.md` onu "bağlayıcı" diye listeliyor. Akışkan ölçek keyfi bir
+   tercih değil: Türkçe metin + `clamp()` + `font-variation-settings` üçlüsü marka
+   kararının parçası.
+2. **Bulgular hiçbir gerçek kusur yakalamadı.** İki dilim boyunca `design-system-font-size`
+   tek bir gerçek sorun göstermedi. Sinyal/gürültü oranı sıfır; bu hâliyle hook her
+   dosyada 3-9 uyarı üretip gerçek bulguları (ör. `design-system-color`) gömüyor.
+3. **Kural yanlış değil, girdisi eksik.** Sabit ramp beklemek çoğu projede doğrudur;
+   burada okuyacağı bir ramp yok.
+
+**Somut adım — sırayla tercih edilir:**
+
+- **(A) Tercih edilen:** Kökte gerçek bir `DESIGN.md` (veya `.impeccable/` yapılandırması)
+  yazılsın; `3cp-brand-system` §4'ün ölçeğini — `clamp()` formülleri, izinli
+  `font-variation-settings` eksenleri, mono etiket kademesi — makine okunur biçimde
+  ifade etsin. Kural gerçek bir referansa göre çalışır ve *ileride* gerçek sapmaları
+  yakalayabilir. Yan fayda: `design-system-color` kuralı da 4 renklik paleti doğru tanır.
+- **(B) A yapılamıyorsa:** `design-system-font-size` bu repoda kapatılsın
+  (`/impeccable hooks ignore-rule design-system-font-size`), gerekçesi `CLAUDE.md`'ye
+  tek satır yazılsın. Renk kuralı **açık kalsın** — o kural bu repoda anlamlı.
+
+**Hook DEĞİŞTİRİLMEDİ; bu bir öneridir.** Hiçbir bulgu inline yorumla susturulmadı.
+
+### Bu turda çıkan `design-system-color` bulgusu ayrıca değerlendirildi
+
+`SiteShell.tsx`'te `#000` — mobil menü şeridinin **maske gradyanı**. Maskede siyah bir
+renk değil, **alfa stensilidir**: hiçbir piksel boyamaz, yalnız "burası görünür" der.
+Palet ihlali değil; gerçek yanlış pozitif olarak sınıflandırıldı, susturulmadı.
+
+---
+
+## 13. Dilim 2 — build
+
+```
+✓ 1595 modules transformed.
+dist/assets/index-BVE7KEzN.css    66.23 kB │ gzip: 13.74 kB
+dist/assets/index-aiwEJ9lR.js    284.28 kB │ gzip: 92.00 kB
+✓ built in 5.44s
+```
+
+**Yeşil.** TypeScript hatası yok. JS 228.26 kB → **284.28 kB** (gzip 74 → 92 kB): artış
+data router'dan geliyor (`createBrowserRouter` + `RouterProvider`, declarative router'ın
+tree-shake ettiği veri katmanını da getiriyor). Bilinçli bir bedel — §9(a)'daki ölçüm,
+geçişin doğru çalışmasının başka yolu olmadığını gösteriyor.
+
+## 14. Dilim 2 — doğrulanamayanlar
+
+| Ne | Neden |
+| :-- | :-- |
+| Ada ağacındaki 5 düzeltme (ScrollRail histerezisi dâhil) | Hâlâ routed değil; render edilemiyor. Histerezis mantığı okunarak doğrulandı, **tarayıcıda sınanmadı**. |
+| Safari/WebKit'te View Transitions | Yalnız Chromium'da ölçüldü. Desteklemeyen tarayıcı senaryosu (API silinerek) geçti, ama Safari'de görsel teyit yok. |
+| Geri/ileri düğmesiyle geçiş | Yalnız bağlantı tıklamaları ölçüldü. `popstate` yolunda `viewTransition` verilmiyor, yani geçişsiz normal gezinme bekleniyor — **doğrulanmadı**. |
+| Gerçek dokunmatik cihaz | Fare olaylarıyla emüle edildi. |
