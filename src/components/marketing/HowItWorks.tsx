@@ -4,21 +4,26 @@ import {
   useRef,
   useState,
   type ReactNode,
-} from 'react';
-import { motion, useScroll, useTransform, type MotionValue } from 'motion/react';
-import { STEPS, type Step } from '../../data/content';
-import { asset } from '../../asset';
-import { usePrefersReducedMotion } from '../../hooks';
-import { Reveal, SectionHeader } from '../primitives';
-import { StepAnalysisMockup } from './StepAnalysisMockup';
-import { StepDashboardMockup } from './StepDashboardMockup';
+} from "react";
+import {
+  motion,
+  useScroll,
+  useTransform,
+  type MotionValue,
+} from "motion/react";
+import { STEPS, type Step } from "../../data/content";
+import { asset } from "../../asset";
+import { usePrefersReducedMotion } from "../../hooks";
+import { Reveal, SectionHeader } from "../primitives";
+import { StepAnalysisMockup } from "./StepAnalysisMockup";
+import { StepDashboardMockup } from "./StepDashboardMockup";
 
 /**
  * Tailwind's `lg`. Below it the zig-zag stacks into one column, so the centre
  * gutter — and with it the beam — does not exist. There is nothing to be
  * caused by, so the steps fall back to the page's plain reveal.
  */
-const DESKTOP_QUERY = '(min-width: 1024px)';
+const DESKTOP_QUERY = "(min-width: 1024px)";
 
 /** Matches the rail's `inset-y-2`. */
 const RAIL_INSET_PX = 8;
@@ -42,15 +47,15 @@ const NODE_SETTLE_PX = 10;
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
-    typeof window === 'undefined' ? false : window.matchMedia(query).matches,
+    typeof window === "undefined" ? false : window.matchMedia(query).matches,
   );
 
   useEffect(() => {
     const list = window.matchMedia(query);
     const handler = () => setMatches(list.matches);
     handler();
-    list.addEventListener('change', handler);
-    return () => list.removeEventListener('change', handler);
+    list.addEventListener("change", handler);
+    return () => list.removeEventListener("change", handler);
   }, [query]);
 
   return matches;
@@ -91,7 +96,7 @@ export function HowItWorks() {
   // content rises through rather than as a bar that grows.
   const { scrollYProgress } = useScroll({
     target: stepsRef,
-    offset: ['start 0.8', 'end 0.5'],
+    offset: ["start 0.8", "end 0.5"],
   });
 
   useLayoutEffect(() => {
@@ -200,7 +205,8 @@ export function HowItWorks() {
         </div>
 
         <p className="mt-16 px-5 text-center text-lg font-medium text-neutral-900 sm:px-8 lg:px-12">
-          Yorumları elle okumak yerine, sadece harekete geçmeniz gerekeni görürsünüz.
+          Yorumları elle okumak yerine, sadece harekete geçmeniz gerekeni
+          görürsünüz.
         </p>
       </div>
     </section>
@@ -261,7 +267,10 @@ function BeamNode({
 }) {
   const arrival = useTransform(
     progress,
-    [(nodePx - NODE_LEAD_PX) / railHeight, (nodePx + NODE_SETTLE_PX) / railHeight],
+    [
+      (nodePx - NODE_LEAD_PX) / railHeight,
+      (nodePx + NODE_SETTLE_PX) / railHeight,
+    ],
     [0, 1],
   );
   const scale = useTransform(arrival, [0, 1], [0.5, 1]);
@@ -271,7 +280,7 @@ function BeamNode({
       <NodeRing nodePx={nodePx} />
       <motion.span
         className="absolute left-1/2 h-[5px] w-[5px] rounded-full bg-content-primary"
-        style={{ top: nodePx, x: '-50%', y: '-50%', opacity: arrival, scale }}
+        style={{ top: nodePx, x: "-50%", y: "-50%", opacity: arrival, scale }}
       />
     </>
   );
@@ -297,21 +306,21 @@ function StepBody({ step, imageFirst }: { step: Step; imageFirst: boolean }) {
   return (
     <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
       {/* Screenshot or honest HTML/CSS mockup */}
-      <div className={imageFirst ? 'lg:order-1' : 'lg:order-2'}>
-        {step.mockup === 'analysis' ? (
+      <div className={imageFirst ? "lg:order-1" : "lg:order-2"}>
+        {step.mockup === "analysis" ? (
           <StepAnalysisMockup />
-        ) : step.mockup === 'dashboard' ? (
+        ) : step.mockup === "dashboard" ? (
           <StepDashboardMockup />
         ) : (
           step.image && (
             <img
               src={asset(step.image)}
-              alt={step.imageAlt ?? ''}
+              alt={step.imageAlt ?? ""}
               loading="lazy"
               className={
                 step.portrait
-                  ? 'mx-auto max-h-[600px] w-auto rounded-[2rem] shadow-overlay'
-                  : 'w-full rounded-2xl border border-neutral-200 shadow-overlay'
+                  ? "mx-auto max-h-[600px] w-auto rounded-[2rem] shadow-overlay"
+                  : "w-full rounded-2xl border border-neutral-200 shadow-overlay"
               }
             />
           )
@@ -319,9 +328,14 @@ function StepBody({ step, imageFirst }: { step: Step; imageFirst: boolean }) {
       </div>
 
       {/* Copy */}
-      <div className={imageFirst ? 'lg:order-2' : 'lg:order-1'}>
-        <span className="font-mono text-4xl font-bold text-content-secondary">{step.number}</span>
-        <h3 className="mt-3 text-xl font-semibold text-neutral-900 sm:text-2xl">
+      <div className={imageFirst ? "lg:order-2" : "lg:order-1"}>
+        {/* §15: tracking boyutla birlikte sıkılır. Bu iki başlık ölçekte
+            yukarıdaydı ama tracking'i varsayılan 0'da kalmıştı — oysa bir üst
+            seviyedeki SectionHeader bunu zaten yapıyor. */}
+        <span className="font-mono text-4xl font-bold tracking-[-0.02em] text-content-secondary">
+          {step.number}
+        </span>
+        <h3 className="mt-3 text-xl font-semibold tracking-[-0.01em] text-neutral-900 sm:text-2xl sm:tracking-[-0.015em]">
           {step.title}
         </h3>
         <p className="mt-3 max-w-[520px] text-base leading-relaxed text-neutral-600">

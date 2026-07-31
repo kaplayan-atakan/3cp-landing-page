@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 import type {
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
-} from 'react';
+} from "react";
 import {
   animate,
   motion,
@@ -11,17 +11,17 @@ import {
   useScroll,
   useTransform,
   type AnimationPlaybackControls,
-} from 'motion/react';
-import { usePrefersReducedMotion } from '../../hooks';
-import { cn } from '../../lib/utils';
+} from "motion/react";
+import { usePrefersReducedMotion } from "../../hooks";
+import { cn } from "../../lib/utils";
 import {
   SPRING_MOMENTUM,
   SPRING_UI,
   projectMomentum,
   rubberband,
   velocityFrom,
-} from '../../lib/motion';
-import { SECTION_FOLIOS, type SectionFolio } from '../../data/content';
+} from "../../lib/motion";
+import { SECTION_FOLIOS, type SectionFolio } from "../../data/content";
 
 /**
  * ScrollRail — "saat yelkovanı" scroll scrubber'ı.
@@ -64,6 +64,13 @@ const STRETCH_FULL_VELOCITY = 900;
 
 /** velocityFrom() 100ms'lik pencereyle çalışır; geçmiş biraz daha uzun tutulur. */
 const VELOCITY_HISTORY_MS = 200;
+
+/**
+ * §10 — sürüklemeye geçmeden önce aşılması gereken yol. Apple'ın "~10px
+ * histerezis" ölçüsü; altında el titremesi sürükleme sayılır, üstünde
+ * sürükleme başlatmak için bilinçli bir hamle gerekir.
+ */
+const HYSTERESIS_PX = 10;
 
 /**
  * PageUp/PageDown adımı (section). Ok tuşu bir section; sayfa tuşu 11
@@ -121,6 +128,9 @@ export function ScrollRail() {
   const flightRef = useRef<AnimationPlaybackControls | null>(null);
   const stretchFlightRef = useRef<AnimationPlaybackControls | null>(null);
   const grabOffsetRef = useRef(0);
+  // §10 histerezisi: "armed" = basıldı ama eşik henüz aşılmadı.
+  const armedRef = useRef(false);
+  const pressOriginRef = useRef(0);
   const trackTopRef = useRef(0);
   const scrollableRef = useRef(0);
   const historyRef = useRef<{ value: number; time: number }[]>([]);
@@ -173,7 +183,7 @@ export function ScrollRail() {
    * kalırdı.
    */
   const scrollToInstant = (top: number) => {
-    window.scrollTo({ top, behavior: 'instant' });
+    window.scrollTo({ top, behavior: "instant" });
   };
 
   const stopFlight = () => {
@@ -259,11 +269,29 @@ export function ScrollRail() {
     grabOffsetRef.current = event.clientY - rect.top - knobY.get();
 
     historyRef.current = [{ value: knobY.get(), time: performance.now() }];
-    draggingRef.current = true;
-    setDragging(true);
+    // §10 — Histerezis: basma ANINDA sürükleme başlamaz. Parmak HYSTERESIS_PX
+    // kadar yol alana dek niyet "sürükleme" sayılmaz.
+    //
+    // Neden gerekli, sayıyla: bu rayda 1 ray px ≈ 24 scroll px. Histerezissiz
+    // kurulumda basarken oluşan 2px'lik el titremesi sayfayı ~48px
+    // zıplatıyordu — kullanıcı yalnız topuza dokunmak isterken sayfa kayıyordu.
+    pressOriginRef.current = event.clientY;
+    armedRef.current = true;
+    draggingRef.current = false;
+    setDragging(false);
   };
 
   const moveDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    // Eşik aşılana kadar bekle; aşıldığı anda sürüklemeye geç.
+    if (armedRef.current && !draggingRef.current) {
+      if (Math.abs(event.clientY - pressOriginRef.current) < HYSTERESIS_PX)
+        return;
+      draggingRef.current = true;
+      setDragging(true);
+      // Geçmiş eşiğin aşıldığı andan başlar: basma ile ilk hareket arasındaki
+      // ölü zaman hıza karışırsa bırakıştaki devir yavaş bir yalan söyler.
+      historyRef.current = [{ value: knobY.get(), time: performance.now() }];
+    }
     if (!draggingRef.current) return;
     const distance = travel.get();
     const raw = event.clientY - trackTopRef.current - grabOffsetRef.current;
@@ -308,7 +336,18 @@ export function ScrollRail() {
   };
 
   const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    // Eşik hiç aşılmadıysa bu bir sürükleme değil, sadece bir dokunuştu:
+    // yakalamayı bırak ve sessizce çık — sayfa kıpırdamaz.
+    if (armedRef.current && !draggingRef.current) {
+      armedRef.current = false;
+      const el = event.currentTarget;
+      if (el.hasPointerCapture(event.pointerId)) {
+        el.releasePointerCapture(event.pointerId);
+      }
+      return;
+    }
     if (!draggingRef.current) return;
+    armedRef.current = false;
     draggingRef.current = false;
     setDragging(false);
     publishSnapPreview(null);
@@ -357,7 +396,7 @@ export function ScrollRail() {
     scrollableRef.current = scrollable;
     window.scrollTo({
       top: clamp(ratio, 0, 1) * scrollable,
-      behavior: reducedMotion ? 'auto' : 'smooth',
+      behavior: reducedMotion ? "auto" : "smooth",
     });
   };
 
@@ -376,7 +415,9 @@ export function ScrollRail() {
     const now = performance.now();
     const chain = keyChainRef.current;
     const base =
-      chain && now - chain.time < KEY_CHAIN_MS ? chain.index : activeTickIndex();
+      chain && now - chain.time < KEY_CHAIN_MS
+        ? chain.index
+        : activeTickIndex();
     const next = clamp(base + delta, 0, ticks.length - 1);
     keyChainRef.current = { index: next, time: now };
     goToRatio(ticks[next].ratio);
@@ -393,24 +434,24 @@ export function ScrollRail() {
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     let handled = true;
     switch (event.key) {
-      case 'ArrowDown':
-      case 'ArrowRight':
+      case "ArrowDown":
+      case "ArrowRight":
         stepToTick(1);
         break;
-      case 'ArrowUp':
-      case 'ArrowLeft':
+      case "ArrowUp":
+      case "ArrowLeft":
         stepToTick(-1);
         break;
-      case 'PageDown':
+      case "PageDown":
         stepToTick(PAGE_STEP);
         break;
-      case 'PageUp':
+      case "PageUp":
         stepToTick(-PAGE_STEP);
         break;
-      case 'Home':
+      case "Home":
         jumpToEdge(0);
         break;
-      case 'End':
+      case "End":
         jumpToEdge(1);
         break;
       default:
@@ -450,8 +491,8 @@ export function ScrollRail() {
     };
 
     const raf = requestAnimationFrame(measure);
-    window.addEventListener('resize', measure);
-    window.addEventListener('load', measure);
+    window.addEventListener("resize", measure);
+    window.addEventListener("load", measure);
     // Akordeon açılması / font yüklenmesi sayfa boyunu değiştirir; bayat bir
     // scrollable, topuzu yanlış yerde gösteren sessiz bir yalan olurdu.
     const observer = new ResizeObserver(measure);
@@ -459,8 +500,8 @@ export function ScrollRail() {
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('load', measure);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("load", measure);
       observer.disconnect();
       flightRef.current?.stop();
       flightRef.current = null;
@@ -478,15 +519,15 @@ export function ScrollRail() {
       flightRef.current?.stop();
       flightRef.current = null;
     };
-    window.addEventListener('wheel', release, { passive: true });
-    window.addEventListener('touchstart', release, { passive: true });
+    window.addEventListener("wheel", release, { passive: true });
+    window.addEventListener("touchstart", release, { passive: true });
     return () => {
-      window.removeEventListener('wheel', release);
-      window.removeEventListener('touchstart', release);
+      window.removeEventListener("wheel", release);
+      window.removeEventListener("touchstart", release);
     };
   }, []);
 
-  useMotionValueEvent(scrollYProgress, 'change', (ratio) => {
+  useMotionValueEvent(scrollYProgress, "change", (ratio) => {
     // Bildirilen değer her zaman gerçek scroll: ekran okuyucu sayfanın nerede
     // olduğunu duyar, topuzun rubber-band'de nereye kaçtığını değil.
     publishPercent(ratio);
@@ -516,10 +557,10 @@ export function ScrollRail() {
           <div
             key={tick.folio.target}
             className={cn(
-              'absolute left-1/2 h-px w-2 -translate-x-1/2 transition-transform duration-fast ease-smooth',
+              "absolute left-1/2 h-px w-2 -translate-x-1/2 transition-transform duration-fast ease-smooth",
               snapPreview === index
-                ? 'scale-x-150 bg-content-primary'
-                : 'bg-neutral-400/60',
+                ? "scale-x-150 bg-content-primary"
+                : "bg-neutral-400/60",
             )}
             style={{ top: `${tick.ratio * 100}%` }}
           />
@@ -556,16 +597,16 @@ export function ScrollRail() {
           onPointerCancel={endDrag}
           onKeyDown={handleKeyDown}
           className={cn(
-            'pointer-events-auto absolute left-1/2 top-0 touch-none select-none rounded-full border bg-surface-raised',
+            "pointer-events-auto absolute left-1/2 top-0 touch-none select-none rounded-full border bg-surface-raised",
             "before:absolute before:-inset-2 before:content-['']",
             dragging
-              ? 'cursor-grabbing border-content-primary shadow-overlay'
-              : 'cursor-grab border-edge-default shadow-raised',
+              ? "cursor-grabbing border-content-primary shadow-overlay"
+              : "cursor-grab border-edge-default shadow-raised",
           )}
           style={{
             width: KNOB_SIZE,
             height: KNOB_SIZE,
-            x: '-50%',
+            x: "-50%",
             y: knobY,
             scaleX: reducedMotion ? 1 : stretchX,
             scaleY: reducedMotion ? 1 : stretchY,
