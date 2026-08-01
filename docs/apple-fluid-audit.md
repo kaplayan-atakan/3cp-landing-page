@@ -534,3 +534,303 @@ değil, test artefaktı. Susturulmadı, buraya yazıldı.
 | Safari/WebKit'te View Transitions | Yalnız Chromium'da ölçüldü. Desteklemeyen tarayıcı senaryosu (API silinerek) geçti, ama Safari'de görsel teyit yok. |
 | Geri/ileri düğmesiyle geçiş | Yalnız bağlantı tıklamaları ölçüldü. `popstate` yolunda `viewTransition` verilmiyor, yani geçişsiz normal gezinme bekleniyor — **doğrulanmadı**. |
 | Gerçek dokunmatik cihaz | Fare olaylarıyla emüle edildi. |
+
+---
+---
+
+# DİLİM 3
+
+Üç iş: göçün kalıcı kapısı, envanterin düzeltilmesi, bundle bedelinin karar
+maddesine dönüştürülmesi. Hiçbir tasarım kararı değişmedi; hiçbir dosya silinmedi.
+
+## 15. Rota duman testi — göçün kalıcı kapısı (1)
+
+### Neden gerekliydi
+
+Dilim 2'de `<BrowserRouter>` → `createBrowserRouter` göçü yapıldı. Bu bir
+**mimari değişiklikti**, ama doğrulaması tek seferlik elle bir taramaydı ve
+betik commit'lenmedi. Depoda hiçbir test aracı yoktu (`package.json`'da vitest,
+playwright veya jest kaydı yok — doğrulandı). Yani routing bir daha sessizce
+kırılabilirdi ve kimse fark etmezdi.
+
+### Ne kuruldu
+
+`@playwright/test` (tek devDependency) + `playwright.config.ts` +
+`tests/rotalar.spec.ts`. Kapsam bilinçli olarak dar: bileşen testi, görsel
+regresyon veya a11y taraması **yok** — yalnız göçün kırabileceği şeyler.
+
+| Test | Ne sınıyor |
+| :-- | :-- |
+| 6 rota × doğru h1 | `/`, `/hakkinda`, `/moduller`, `/moduller/:slug`, `/sunum`, `/iletisim` |
+| HTTP 200 + doğrudan URL | SPA fallback; `/moduller/:slug` adresine doğrudan girilebilmesi buna bağlı |
+| Sayfa başına tek `h1` | Belge ana hattı invaryantı |
+| `/bilinmeyen-yol` → `/` | `path="*"` catch-all'ı duruyor mu |
+| Tarayıcı geri düğmesi | `/moduller/:slug` → geri → `/moduller` |
+| reduced-motion'da `startViewTransition` **0** | `TransitionLink`'in birinci kapısı |
+| **Pozitif kontrol:** normal modda `startViewTransition` **>0** | Sayacın gerçekten ölçtüğü |
+
+Test dev sunucuya değil **`vite preview`e** bağlanır ve `webServer` komutu
+`npm run build`i de içerir: kapı kaynağı değil, **teslim edilen `dist/` çıktısını**
+sınar.
+
+```
+npm test               # playwright test
+npm run test:install   # tek seferlik: playwright install chromium
+```
+
+Gerçek koşu:
+
+```
+Running 10 tests using 7 workers
+  ok  3 rota tablosu › bilinmeyen yol ana sayfaya yönlendirir (1.7s)
+  ok  7 rota tablosu › /iletisim → doğru h1 (1.9s)
+  ok  5 rota tablosu › /moduller → doğru h1 (1.9s)
+  ok  4 rota tablosu › /sunum → doğru h1 (1.9s)
+  ok  6 rota tablosu › / → doğru h1 (1.8s)
+  ok  1 rota tablosu › /moduller/kimlik-ve-yetki → doğru h1 (2.9s)
+  ok  2 rota tablosu › /hakkinda → doğru h1 (2.9s)
+  ok 10 View Transitions kapısı › normal modda startViewTransition ÇAĞRILIR (1.5s)
+  ok  8 history › geri düğmesi dizine döner (1.6s)
+  ok  9 View Transitions kapısı › reduced-motion'da startViewTransition HİÇ çağrılmaz (1.6s)
+
+  10 passed (27.9s)
+```
+
+### Testi yazarken çıkan gerçek tuzak — kapı ilk hâlinde BOŞTU
+
+İlk sürüm Playwright'ın idiomatik yazımını kullanıyordu:
+`test.use({ reducedMotion: "reduce" })`. Koşu **kırmızı** döndü — reduced-motion
+altında `startViewTransition` sayacı **1** çıktı.
+
+Kovalandı ve ölçüldü; hata üründe değil, test aracındaydı:
+
+| Tercihi kuran yol | Sayfada `matchMedia('(prefers-reduced-motion: reduce)').matches` |
+| :-- | :-- |
+| `test.use({ reducedMotion: "reduce" })` (dosya veya `describe` düzeyi) | **false** |
+| `playwright.config.ts` → `use: { reducedMotion: "reduce" }` | **false** |
+| `browser.newContext({ reducedMotion: "reduce" })` | **true** |
+| `page.emulateMedia({ reducedMotion: "reduce" })` | **true** |
+| *Kontrol:* aynı `test.use` içinde `colorScheme: "dark"` | **true** |
+
+Yani Playwright **1.62.1**'de `reducedMotion`, bir *fixture seçeneği* olarak
+sessizce uygulanmıyor; sorun seçeneğe özgü (aynı yoldan verilen `colorScheme`
+uygulanıyor). Kök nedeni Playwright kaynağında kovalanmadı — **davranış ölçüldü,
+sebebi doğrulanmadı.**
+
+Bunun önemi şu: testte `viewTransition` prop'unu kaldıran bir hata *olmasaydı*
+sayaç yine 0 çıkacak ve test **hiçbir şey sınamadan yeşil** dönecekti. "Tercih
+hiç emüle edilmedi" ile "ürün doğru davrandı" aynı sonucu üretir. Kapı boş olurdu.
+
+Kalıcı panzehir: tercih `page.emulateMedia` ile kuruluyor **ve testin kendisi
+emülasyonu doğruluyor** —
+
+```ts
+expect(await reduceEsliyorMu(page), "reduced-motion emülasyonu").toBe(true);
+```
+
+Emülasyon bir gün yine kaybolursa test **kırmızı** döner, yeşil değil.
+
+### Kapının gerçek olduğu iki kasıtlı bozmayla teyit edildi
+
+| Bozma | Sonuç |
+| :-- | :-- |
+| `src/App.tsx`: `path="hakkinda"` → `"hakkimizda"` | **1 failed / 9 passed** — `/hakkinda` catch-all'a düştü, Home açıldı, h1 uyuşmadı |
+| `TransitionLink`: `viewTransition={!reducedMotion}` → `{true}` | reduced-motion testi **kırmızı**: `Expected: 0 · Received: 1` |
+
+İkisi de sonrasında geri alındı; `git status` temiz, (A) hâlinin bundle hash'i
+(`index-aiwEJ9lR.js`, 284.28 kB) birebir yeniden üretildi.
+
+Yan bulgu: catch-all'ı silme denemesinde `tsc -b` build'i `noUnusedLocals` ile
+düşürdü (`Navigate` import'u boşta kaldı). O özel regresyonu zaten derleyici
+yakalıyor.
+
+### Bu kapının sınamadıkları
+
+| Ne | Neden |
+| :-- | :-- |
+| Safari/WebKit | Yalnız Chromium projesi tanımlı. Dilim 2'nin aynı boşluğu duruyor. |
+| Geçişin *görsel* doğruluğu | Sayaç `startViewTransition` çağrısını sayar; morph'un doğru göründüğünü değil. Görsel kanıt hâlâ dilim 2'nin ekran görüntüleri. |
+| 13 modülün 12'si | `/moduller/:slug` yalnız `kimlik-ve-yetki` ile sınanıyor — parametrik rota **kaydı** sınanıyor, 13 modülün içeriği değil. |
+| Ada ağacı | Hâlâ routed değil; render edilemiyor. |
+| CI | Kapı yerelde koşuyor; bir GitHub Actions adımına **bağlanmadı**. |
+
+---
+
+## 16. Ada envanteri 25 → 26 (2)
+
+`docs/ada-agaci-karar.md` "25 dosya" diyordu. Diskte **26** var; `ls` ile sayıldı:
+`marketing/*.tsx` 19 + `editorial/*.tsx` 2 + `magicui/*.tsx` 3 + `primitives.tsx` 1
++ `lib/motion.ts` 1.
+
+### Sapmanın iki sebebi
+
+1. **`TiltCard` dosya gibi sayılmıştı.** O bir dosya değil, `primitives.tsx`
+   içindeki bir export. SİL kovası 7 gösteriyordu; gerçek **6 dosya**.
+2. **`primitives.tsx` hiçbir kovaya konmamıştı** — yalnız "ada giderse gider"
+   denmişti. Kovası olmayan dosya toplama da girmemiş, envanterden 1 dosya
+   eksik kalmıştı. (Ayrıca "Ebeveyniyle birlikte 5" satırı 6 dosya listeliyordu.)
+
+Bu önemsiz bir aritmetik hata değil: belge bir **silme kararına dayanak** olacak,
+ve eksik sayılan dosya adanın **17 dosyasının omurgası**ydı.
+
+### Yapılan düzeltme
+
+- Karar dosyasına **§0 "Sayım birimi"** eklendi: birim **dosyadır**, export
+  değil. Export düzeyindeki notlar kovaya girmez, dosyanın altında yazılır.
+- `primitives.tsx` açık bir kovaya kondu: **SAKLA — koşullu**, tek cümlelik
+  silme tetiğiyle. Gerekçe ölçüldü, tahmin değil:
+  - Üç **BAĞLA adayının üçü de** `primitives.tsx`'ten import ediyor
+    (`HowItWorks` → `Reveal`, `SectionHeader`; `Security` → + `DemoBadge`,
+    `PremiumCard`, `TRANSITION`; `RoadmapFaq` → + `PremiumCard`). Biri bile
+    bağlanırsa dosya canlıya girer.
+  - Buna karşılık gerçek **BAĞLA** kovası (`ScrollRail.tsx`, `lib/motion.ts`)
+    `primitives.tsx`'i **hiç import etmiyor**. Yüksek değerli parça bu dosyaya
+    bağımlı değil.
+  - **Tetik:** üç BAĞLA adayının üçü de reddedilirse `primitives.tsx` aynı anda
+    SİL olur. Başka hiçbir koşulda tek başına silinemez.
+- `TiltCard` ve `PRESS`, dosya tablosundan çıkarılıp **export tablosuna** taşındı.
+  `TiltCard`'ın tek tüketicisi `CapabilityBento` ve o zaten SİL — ebeveyni
+  gidince export tüketicisiz kalır.
+- Silmeden önce hasat edilecek 11 export, ada-içi tüketici sayılarıyla listelendi.
+- §5 özet tablosu artık **26**'ya toplanıyor ve bir TOPLAM satırı taşıyor.
+
+| Kova | Önce | **Sonra** |
+| :-- | --: | --: |
+| BAĞLA | 2 | 2 |
+| BAĞLA adayı | 3 | 3 |
+| SAKLA | 8 | 8 |
+| SAKLA — koşullu | — | **1** (`primitives.tsx`) |
+| SİL | 7 | **6** (`TiltCard` çıktı: dosya değil) |
+| Ebeveyniyle birlikte | 5 *(ama 6 listeleniyordu)* | **6** |
+| **Toplam** | 25 | **26** |
+
+**Hiçbir dosya silinmedi.** Yalnız envanter düzeltildi.
+
+### Doğrulanamayan
+
+§1'deki "Denetlenen dosya … **35**" sayısı bu düzeltmeden etkileniyor olabilir
+(8 canlı + 25 ada + 2 CSS = 35 idi; ada 26 olsaydı 36 olurdu). Ama o sayının
+hangi dosyaları saydığı belgede yazılı değil — yeniden kurulamıyor, bu yüzden
+**dokunulmadı**. Tahminle düzeltmek, düzeltilen hatanın aynısını üretirdi.
+
+---
+
+## 17. Bundle bedeli — KARAR MADDESİ (3)
+
+Dilim 2 bu bedeli "bilinçli bir bedel" deyip kapattı ve geri dönüş seçeneğini
+hiç listelemedi. Bir pazarlama sayfasında bu, ürün sahibinin vermesi gereken bir
+karardır. Aşağıdaki seçeneklerin **hepsi gerçekten kuruldu ve build edildi**;
+hiçbir rakam tahmin değil.
+
+### Bedelin ne için ödendiği
+
+`createBrowserRouter`'a geçmenin **tek** sebebi `<Link viewTransition>`'ın
+declarative modda çalışmaması (ölçümü §9(a)). Data router'ın asıl varlık sebebi
+olan veri katmanı bu sitede tamamen kullanılmıyor:
+
+```
+grep -rn "loader:|action:|useFetcher|useLoaderData|useActionData|defer\(|<Form" src/
+→ BOŞ
+```
+
+Yani ödenen kilobaytların büyük kısmı **dekoratif bir sayfa geçişi** için ölü
+ağırlık taşıyor.
+
+### Ölçüm — aynı makine, aynı komut (`npx tsc -b && npx vite build`)
+
+| | Başlangıç JS | gzip | CSS | gzip | modül |
+| :-- | --: | --: | --: | --: | --: |
+| **(A) Kal** — bugünkü hâl | **284.28 kB** | **92.00 kB** | 66.23 kB | 13.74 kB | 1595 |
+| **(B) `BrowserRouter`'a dön** | **228.68 kB** | **74.13 kB** | 65.28 kB | 13.54 kB | 1595 |
+| **(C) Data router + route splitting** | **266.05 kB** | **88.32 kB** | 66.23 kB | 13.74 kB | 1596 |
+| *(C2) C + Home da lazy* | *260.62 kB* | *86.97 kB* | 66.23 kB | 13.74 kB | 1596 |
+
+**(B) nasıl kuruldu:** `<BrowserRouter>` + `<Routes>`, `TransitionLink` düz
+`<Link>`'e indirildi, `index.css`'teki 118 satırlık `::view-transition-*` bloğu
+silindi.
+**(C) nasıl kuruldu:** `createBrowserRouter` route nesneleri + react-router'ın
+kendi `lazy:` özelliği; Home eager (ilk boyada waterfall olmasın diye), diğer 5
+sayfa ayrı chunk. C'nin chunk'ları: `Demo` 6.58 kB, `About` 4.20, `ModuleDetail`
+4.20, `Contact` 2.55, `Modules` 1.62 → toplam 19.15 kB ham / 7.87 kB gzip.
+
+Üç ölçümden sonra çalışma ağacı geri alındı ve (A)'nın bundle hash'i
+(`index-aiwEJ9lR.js`, 284.28 kB) birebir yeniden üretildi.
+
+### Seçenekler — her biri sayısıyla
+
+#### (A) Kal — bugünkü hâl
+
+- **Bedel:** başlangıç JS'te **+55.60 kB ham / +17.87 kB gzip** (B'ye göre).
+  CSS ayrıca +0.95 kB ham / +0.20 kB gzip.
+  **Toplam gzip bedeli: +18.07 kB (≈ %24).**
+- **Kazanç:** apple-design §7 — kabuk sabit kalırken sayfa gövdesinin simetrik
+  ölçek+opaklık geçişi, ve modül kartı başlığından sayfa h1'ine morph
+  (`/moduller` → `/moduller/:slug`). Ölçülmüş: eski/yeni gerçekten iki farklı
+  sayfa, süre 500 ms, eğri token'dan (§9).
+- **Kimin için:** geçişi görecek olan, View Transitions destekleyen tarayıcıdaki,
+  reduced-motion talep etmemiş ziyaretçi. Diğer herkes bedeli öder, kazancı almaz.
+
+#### (B) `BrowserRouter`'a dön, View Transitions'ı bırak
+
+- **Bedel: sıfır** — bugünden **−55.60 kB ham / −17.87 kB gzip** kazanç.
+- **Kayıp:** rota geçişi tamamen gider. `/moduller` → modül sayfası anlık kesme
+  olur; başlık morph'u ve kabuk sabitliği kaybolur. Dilim 1'in "sitenin en büyük
+  kalan fırsatı" dediği madde geri kapanır.
+- **Korunması gereken:** dilim 2'de eklenen kaydırma sıfırlamasının doğru
+  sıralanması (§9(b)) bir geçiş özelliği değil, bir **doğruluk düzeltmesidir**.
+- **Kapıya etkisi:** §15 testi B'de de anlamlı kalır; yalnız iki View-Transition
+  testi düşer, 8 test yaşar.
+
+#### (C) Ara yol: data router'ı koru, route-level code splitting ekle — **ölçüldü**
+
+- **Net kazanç: yalnız 18.23 kB ham / 3.68 kB gzip** (A'ya göre başlangıç JS).
+- Yani code splitting, +17.87 kB gzip'lik bedelin **ancak ~%21'ini** geri alıyor.
+  Kalan ~14.19 kB gzip **router çalışma zamanının kendisi** ve ilk boyada gerekli
+  olduğu için chunk'a ayrılamıyor.
+- **Teorik taban (C2):** Home dâhil altı sayfanın **hepsi** lazy olsa bile
+  başlangıç JS 260.62 kB / **86.97 kB gzip**'te dibe vuruyor. Route splitting'in
+  bu depoda geri alabileceği **azami** miktar **5.03 kB gzip**'tir. B'nin
+  74.13 kB'sine hiçbir splitting stratejisiyle inilemiyor — aradaki **12.84 kB
+  gzip** router'ın kendisidir. (C2 ayrıca `/` için ikinci bir round-trip getirir;
+  en önemli sayfada waterfall demektir, bu yüzden C2 önerilmiyor — yalnız tabanı
+  ölçmek için build edildi.)
+- **Yeni maliyetler:** her sayfa gezinmesi **+1 HTTP isteği**. Tüm sayfalar
+  gezilirse toplam indirilen JS **artıyor**: 266.05 + 19.15 = **285.20 kB ham**
+  (A: 284.28), gzip 88.32 + 7.87 = **96.19 kB** (A: 92.00) — chunk başına gzip
+  sözlüğü tekrarlandığı için.
+- **Riski var ve söylenmeli:** lazy rota ile View Transitions aynı anda
+  çalışırken geçiş, chunk indirilene kadar bekler. Yavaş bağlantıda "tıkladım,
+  hiçbir şey olmadı" hissi doğar — apple-design §1'in ("her gecikmeye karşı
+  tetikte ol") tam olarak kaçınmayı emrettiği durum. **Bu risk ölçülmedi**:
+  yalnız yerel build alındı, ağ kısıtlı ölçüm yapılmadı.
+
+### Karar tablosu — tek bakışta
+
+| | Başlangıç gzip | A'ya göre | B'ye göre | Geçiş var mı | Ek istek |
+| :-- | --: | --: | --: | :-- | :-- |
+| (A) Kal | 92.00 kB | — | +17.87 | **Evet** | yok |
+| (B) Dön | **74.13 kB** | −17.87 | — | Hayır | yok |
+| (C) Ara yol | 88.32 kB | −3.68 | +14.19 | Evet (gecikmeli) | sayfa başına 1 |
+
+### Bu bir öneri değil, bir karar maddesidir
+
+**Hiçbir şey kendiliğinden geri alınmadı.** Çalışma ağacı (A) hâlinde bırakıldı.
+Karar ürün sahibinindir; burada yapılan iş yalnız üç seçeneği **ölçülmüş** hâlde
+yan yana koymaktı.
+
+Karar (B) yönünde verilirse geri alınacaklar: `src/App.tsx` (data router →
+`<Routes>`), `src/main.tsx` (`RouterProvider` → `<BrowserRouter>`),
+`src/components/site/TransitionLink.tsx` (düz `<Link>`), `src/index.css`
+içindeki 118 satırlık `::view-transition-*` bloğu,
+`SiteShell`/`Modules`/`ModuleDetail` içindeki `viewTransitionName` ve
+`data-vt-target` işaretleri, ve `tests/rotalar.spec.ts` içindeki iki
+View-Transition testi.
+
+### Bu bölümde doğrulanamayanlar
+
+| Ne | Neden |
+| :-- | :-- |
+| (C)'nin gerçek ağ davranışı | Yalnız build boyutları ölçüldü. Yavaş bağlantıda lazy chunk beklemesinin hissi **ölçülmedi**. |
+| Gzip yerine brotli | Sunucu (Caddy) brotli servis ediyor olabilir; tüm rakamlar Vite'ın raporladığı **gzip**. Brotli oranları farklı çıkar, **ölçülmedi**. |
+| Bedelin router içindeki dağılımı | "+55.60 kB'nin kaçı veri katmanı, kaçı ortak çekirdek" ayrıştırılmadı — react-router tek modül grafiği olarak geliyor. Ölçülen yalnız uçtan uca fark. |
+| (B) ve (C)'nin işlevsel doğruluğu | İkisi de build edildi ve `tsc -b`'den geçti, ama **testleri o hâlde koşulmadı** — ölçüm yalnız bundle içindi. |
