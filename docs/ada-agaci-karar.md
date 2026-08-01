@@ -1,11 +1,45 @@
 # Ada ağacı — karar dosyası
 
-**Bu belge karar VERMEZ, karar verilebilsin diye malzeme koyar.** 25 dosyanın
+**Bu belge karar VERMEZ, karar verilebilsin diye malzeme koyar.** 26 dosyanın
 kaderi bir ürün kararıdır ve sahibi kullanıcıdır. Burada hiçbir şey silinmedi.
+
+## 0. Sayım birimi — önce bu, çünkü ilk sürüm yanlış saydı
+
+**Bu belgenin sayım birimi DOSYADIR, export değil.** Bir karar kovasına (BAĞLA /
+SAKLA / SİL) yalnız dosya konur; export düzeyindeki notlar ayrıca ve *dosyanın
+altında* yazılır, kova sayısına katılmaz.
+
+Bu kuralı yazma sebebi, ilk sürümün ihlal etmiş olması. İki hata vardı ve ikisi
+de sayıyı **25** gösteriyordu:
+
+| Hata | Sonuç |
+| :-- | :-- |
+| `TiltCard` **SİL kovasında bir satır** olarak sayılmıştı. `TiltCard` bir dosya değil, `primitives.tsx` içindeki bir export | SİL kovası 7 gösteriyordu, gerçekte **6 dosya** |
+| `primitives.tsx` **hiçbir kovaya konmamıştı** — yalnız "ada giderse gider" denmişti. Bir kovası olmayan dosya toplama da girmiyor | Envanterden **1 dosya eksik** |
+| (Ayrıca) "Ebeveyniyle birlikte 5" satırı **6 dosya** listeliyordu | Alt toplam tutarsız |
+
+Diskteki gerçek sayı — `ls` ile sayıldı, çıkarım değil:
+
+| Dizin | Dosya |
+| :-- | --: |
+| `src/components/marketing/*.tsx` | 19 |
+| `src/components/editorial/*.tsx` | 2 |
+| `src/components/magicui/*.tsx` | 3 |
+| `src/components/primitives.tsx` | 1 |
+| `src/lib/motion.ts` | 1 |
+| **Toplam** | **26** |
+
+Bu düzeltme önemsiz bir aritmetik değil: belge bir **silme kararına dayanak**
+olacak. Yanlış sayan envanter yanlış silme üretir — ve burada eksik sayılan
+dosya, adanın 17 dosyasının omurgası olan `primitives.tsx`'ti.
+
+*(`src/lib/utils.ts` bilerek dışarıda: `cn()` yardımcısını 6 dosya tüketiyor ve
+bunların hepsi ada içinde, ama dosya jenerik bir yardımcı — kaderi bir tasarım
+kararı değil. Ada silinirse tüketicisiz kalır, o zaman ayrıca ele alınır.)*
 
 ## Durum
 
-`src/App.tsx` yalnız `SiteShell` + 6 sayfayı mount ediyor. Aşağıdaki 25 dosyanın
+`src/App.tsx` yalnız `SiteShell` + 6 sayfayı mount ediyor. Aşağıdaki 26 dosyanın
 **hiçbiri hiçbir rotadan erişilemiyor** — `src/pages` içinden `marketing/`,
 `editorial/`, `magicui/` veya `primitives.tsx` import eden tek satır yok.
 Bunlar `da34885 feat(site): tek sayfadan çok sayfalı kurumsal tanıtım sitesine`
@@ -13,7 +47,7 @@ commit'inde arkada kaldı.
 
 Bundle'a girmiyorlar (Vite tree-shaking), yani **canlı sitede maliyetleri sıfır**.
 Maliyet bakım tarafında: her denetim, her palet göçü, her bağımlılık yükseltmesi
-bu 25 dosyayı da okumak zorunda kalıyor.
+bu 26 dosyayı da okumak zorunda kalıyor.
 
 Üç seçenek var ve dosya başına farklı olabilir:
 - **BAĞLA** — siteye gerçekten değer katıyor, bağlanmalı.
@@ -32,8 +66,14 @@ sahip olmadığı tek şey bunlar. Denetimde en az kusur çıkan dosyalar da bun
 | :-- | --: | :-- | :-- | :-- |
 | `src/lib/motion.ts` | 92 | `SPRING_UI/DRAWER/ENTRANCE/MOMENTUM`, `projectMomentum` (iOS'un üstel yavaşlama projeksiyonu), `rubberband`, `velocityFrom` | **YOK** — canlı sitede tek spring yok | **BAĞLA.** Ada silinse bile bu dosya kalmalı; hareket sözlüğünün tek kaynağı. Bugün yalnız ada tükettiği için o da ölü. |
 | `marketing/ScrollRail.tsx` | 587 | Sürüklenebilir scroll rayı: `setPointerCapture`, kavrama ofseti, hız geçmişi, momentum projeksiyonu, rubber-band, `role="slider"` + tam klavye modeli, wheel/touch ile kesme | **YOK** — sitede tek gesture yüzeyi yok | **BAĞLA veya SAKLA.** apple-design §2/§5/§6/§9'un repodaki tek gerçek uygulaması. Kusuru iki tane (histerezis yok, snap ipucu CSS tween) ve ikisi de ucuz. Çok sayfalı bir kurumsal sitede "sayfa rayı" gerekli mi — asıl soru bu. |
-| `primitives.tsx` `PRESS` | — | Basma geri bildirimi | **BAĞLANDI** (dilim 1'de `site/bits.tsx`'e taşındı) | Kaynağı ada olsa da fikir canlıya geçti. |
-| `primitives.tsx` `TiltCard` | — | İmleç takipli 3B eğim + spotlight parıltı | YOK | **SİL.** İki bağlayıcı ihlal taşıyor: her `pointermove`'da `background-image` yazıyor (motion §1) ve motion §8'in açıkça yasakladığı "imleci takip eden ışık efekti". Düzeltilecek bir şey değil, terk edilecek bir fikir. |
+
+**Bu iki satır DOSYA DEĞİL, `primitives.tsx` içindeki export'lardır** (§0). Kova
+sayısına girmezler; dosyanın kendi kararı §4'ün sonundadır.
+
+| Export | Ne yapıyor | Canlıda karşılığı | Not |
+| :-- | :-- | :-- | :-- |
+| `PRESS` | Basma geri bildirimi | **BAĞLANDI** (dilim 1'de `site/bits.tsx`'e kopyalandı) | Kaynağı ada olsa da fikir canlıya geçti. Canlı sayfalardaki `PRESS` artık `bits.tsx`'ten gelir, buradan değil. |
+| `TiltCard` | İmleç takipli 3B eğim + spotlight parıltı | YOK | **Export düzeyinde terk edilmeli.** İki bağlayıcı ihlal taşıyor: her `pointermove`'da `background-image` yazıyor (motion §1) ve motion §8'in açıkça yasakladığı "imleci takip eden ışık efekti". Tek tüketicisi `CapabilityBento` ve o zaten **SİL** — yani ebeveyni gidince bu export tüketicisiz kalır. |
 
 ---
 
@@ -84,19 +124,67 @@ Bunlar yukarıdakilerin parçası; ebeveyni silinirse bunlar da gider.
 | `magicui/animated-list.tsx` | 81 | `ActivityPreview`, `Security` | Ebeveynleriyle. Reduced-motion'ı repodaki **en temiz** biçimde çözüyor (erken return, motion ağacı hiç kurulmuyor). |
 | `magicui/marquee.tsx` | 60 | `LedTicker` | **SİL** — `LedTicker` gidiyorsa tek tüketicisi gider. Duraklatma eksikliği (WCAG 2.2.2) bağımsız bir sorun. |
 | `magicui/number-ticker.tsx` | 106 | `Hero`, `StepDashboardMockup` | Ebeveynleriyle. Uydurma spring (ζ≈3) taşıyor. |
-| `primitives.tsx` | 448 | Adanın 17 dosyası | Ada'nın omurgası. Ada giderse gider; `PRESS` fikri zaten `site/bits.tsx`'e taşındı. |
+
+### `primitives.tsx` — kovası olan tek "omurga" dosya
+
+İlk sürümde bu dosyanın kovası yoktu; yalnız "ada giderse gider" yazıyordu. Bu
+bir karar değil, kararın ertelenmesiydi — ve dosyayı envanterin dışında bıraktı
+(§0). Açık kovası aşağıda.
+
+| Dosya | Satır | Tüketiciler | **Karar** |
+| :-- | --: | --: | :-- |
+| `src/components/primitives.tsx` | 448 | Adanın **17** dosyası (`grep` ile sayıldı) | **SAKLA — koşullu.** Gerekçe ve silme koşulu aşağıda. |
+
+**Neden SİL değil:** dosya, adanın **BAĞLA adayı** üç dosyasının da doğrudan
+bağımlılığı. `HowItWorks` → `Reveal`, `SectionHeader`; `Security` → `DemoBadge`,
+`PremiumCard`, `Reveal`, `SectionHeader`, `TRANSITION`; `RoadmapFaq` →
+`PremiumCard`, `Reveal`, `SectionHeader`. Üçünden **biri bile** bağlanırsa
+`primitives.tsx` canlıya girer. Bugün silmek, henüz verilmemiş bir kararı
+kilitler.
+
+**Neden BAĞLA da değil:** `ScrollRail.tsx` ve `lib/motion.ts` — yani gerçek
+BAĞLA kovası — `primitives.tsx`'i **hiç import etmiyor** (doğrulandı). Yüksek
+değerli parça bu dosyaya bağımlı değil.
+
+**Silme koşulu — tek cümlelik tetik:** üç BAĞLA adayının **üçü de** bağlanmayacak
+diye karar verilirse, `primitives.tsx` aynı anda SİL olur. Başka hiçbir koşulda
+tek başına silinemez.
+
+**Silmeden önce hasat edilecek export'lar** (11 export'un canlıda karşılığı olmayan
+ama fikir olarak değerli olanları):
+
+| Export | Ada içi tüketici | Not |
+| :-- | --: | :-- |
+| `Reveal` | 10 | Adanın tek giriş animasyonu; dilim 1'de eğrisi `EASE_OUT_QUART`'a çekildi ve reduced-motion kapısı eklendi. Bağlanacak herhangi bir bölüm bunu ister. |
+| `SectionHeader` | 9 | Canlı karşılığı `site/bits.tsx` `SectionTitle` — **hasat gerekmez.** |
+| `PRESS` | — | **Zaten hasat edildi** (`site/bits.tsx`). |
+| `TRANSITION` | 7 | Canlıda karşılığı token'lar (`duration-fast` / `ease-smooth`) — hasat gerekmez. |
+| `StatusBadge`, `DemoBadge` | 6 / 7 | `DemoBadge`'in "bu sahte veri" dürüstlüğü `/sunum` bağlanırsa değerli. |
+| `PremiumCard` | 5 | Canlı karşılığı `bits.tsx` `Card`. |
+| `TextRollButton` | 4 | Dört tüketicisinin dördü de SİL/SAKLA. |
+| `GrainOverlay` | 3 | Üç tüketicisinin üçü de SİL/ebeveyni-SİL. |
+| `TiltCard` | 1 | **Hasat edilmez** — motion §8 ihlali (§1'deki not). |
+| `StatPair` | 1 | Tek tüketicisi `SectorVerticals` (SAKLA/SİL). |
 
 ---
 
 ## 5. Özet — öneri dağılımı
+
+**Birim: dosya (§0).** Toplam **26**; alt toplamlar 26'ya gelmek zorunda.
 
 | Karar | Adet | Dosyalar |
 | :-- | --: | :-- |
 | **BAĞLA** (yüksek değer) | 2 | `lib/motion.ts`, `ScrollRail.tsx` |
 | **BAĞLA adayı** (içerik değerli) | 3 | `HowItWorks`, `Security`, `RoadmapFaq` |
 | **SAKLA** | 8 | `EditorialFrame`, `PageFold`, `Navbar`(hasat sonrası), `Integrations`, `Onboarding`, `CostAndQuote`, `ActivityPreview`, `SectorVerticals` |
-| **SİL** | 7 | `Hero`, `ClosingFooter`, `SectorProblem`, `CapabilityBento`, `LedTicker`, `marquee`, `TiltCard` |
-| Ebeveyniyle birlikte | 5 | `HeroBackground`, `ProductMockup`, iki `Step*Mockup`, `number-ticker`, `animated-list` |
+| **SAKLA — koşullu** | 1 | `primitives.tsx` (§4 sonu; tetik: üç BAĞLA adayının üçü de reddedilirse SİL) |
+| **SİL** | 6 | `Hero`, `ClosingFooter`, `SectorProblem`, `CapabilityBento`, `LedTicker`, `marquee` |
+| Ebeveyniyle birlikte | 6 | `HeroBackground`, `ProductMockup`, `StepAnalysisMockup`, `StepDashboardMockup`, `number-ticker`, `animated-list` |
+| **TOPLAM** | **26** | |
+
+Kova dışı, **dosya olmayan** karar: `primitives.tsx` içindeki `TiltCard` export'u
+terk edilmeli (§1). Bu satır yukarıdaki toplama **girmez** — ilk sürümdeki 25/26
+sapmasının sebebi tam olarak buydu.
 
 **Silmeden önce iki kontrol:**
 1. `src/asset.ts` ve `public/images/` — ada'nın 3 dosyası `asset()` ile görsel

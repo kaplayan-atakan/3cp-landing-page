@@ -25,7 +25,7 @@ Sonuç, denetimin önceliğini tersine çevirdi:
 | Ağaç | Dosya | Ziyaretçiye görünen | Apple-fluid altyapısı |
 | :-- | --: | :-- | :-- |
 | **Canlı**: `pages/*` + `site/*` | 8 | **Tamamı** | Sıfır spring, sıfır `:active`, 1 adet `usePrefersReducedMotion` |
-| **Ada**: `marketing/`, `editorial/`, `magicui/`, `primitives.tsx` | 25 | **Hiçbiri** | `SPRING_*`, `PRESS`, `projectMomentum`, `rubberband`, `velocityFrom` |
+| **Ada**: `marketing/`, `editorial/`, `magicui/`, `primitives.tsx`, `lib/motion.ts` | 26 | **Hiçbiri** | `SPRING_*`, `PRESS`, `projectMomentum`, `rubberband`, `velocityFrom` |
 
 Yani repo'nun akışkan-arayüz makinesi **var ve büyük ölçüde doğru — sadece siteye bağlı değil.**
 Görev tanımı "en görünür ve en sık karşılaşılan yüzeylerden başla: nav, hero, CTA, kartlar"
@@ -220,7 +220,7 @@ Basma sırasında 30ms'te ara kare `scale(0.978) translateY(-0.53)` ölçüldü:
 
 | Ne | Neden |
 | :-- | :-- |
-| **Ada ağacının tamamı** (25 dosya) ve oradaki 5 düzeltme | Routed değil; hiçbir rotadan render edilemiyor. Tarayıcıda görülebilmesi için önce siteye bağlanması gerekir |
+| **Ada ağacının tamamı** (26 dosya — sayı dilim 3'te düzeltildi, §15) ve oradaki 5 düzeltme | Routed değil; hiçbir rotadan render edilemiyor. Tarayıcıda görülebilmesi için önce siteye bağlanması gerekir |
 | Safari/WebKit'te `mask-image` ve `backdrop-filter` | Yalnız Chromium'da koşuldu. `autoprefixer` `-webkit-mask-image` üretiyor ama görsel teyit yok |
 | Gerçek dokunmatik cihazda basma hissi ve haptik | Fare olayları ile emüle edildi; gerçek parmak/gecikme ölçülmedi |
 | `prefers-contrast: more` ve `forced-colors` | Mevcut `index.css` blokları bu turda değişmedi, bu yüzden yeniden koşulmadı |
@@ -387,12 +387,17 @@ Sayısal karşılığı: `old_baslik` 27px → `new_baslik` 54.26px, genişlik i
 
 ## 10. Ada ağacı karar dosyası (C)
 
-`docs/ada-agaci-karar.md` yazıldı. **Hiçbir şey silinmedi** — 25 dosyanın kaderi ürün
+`docs/ada-agaci-karar.md` yazıldı. **Hiçbir şey silinmedi** — dosyaların kaderi ürün
 kararıdır. Dosya başına tek satır: ne yapıyor · canlıda karşılığı var mı · bağlanırsa
 nereye · yoksa neden silinmeli.
 
 Öneri dağılımı: **BAĞLA 2** (`lib/motion.ts`, `ScrollRail.tsx`) · **BAĞLA adayı 3**
-(`HowItWorks`, `Security`, `RoadmapFaq`) · **SAKLA 8** · **SİL 7** · ebeveyniyle gidecek 5.
+(`HowItWorks`, `Security`, `RoadmapFaq`) · **SAKLA 8** · **SAKLA-koşullu 1**
+(`primitives.tsx`) · **SİL 6** · ebeveyniyle gidecek 6. **Toplam 26.**
+
+> **Dilim 3 düzeltmesi.** Bu paragraf ilk yazıldığında "25 dosya", "SİL 7" ve
+> "ebeveyniyle 5" diyordu; üçü de yanlıştı ve `primitives.tsx` hiç sayılmamıştı.
+> Gerekçe §15, düzeltilmiş envanter `docs/ada-agaci-karar.md` §0.
 
 Akışkan-arayüz makinesi ayrı işaretlendi: `lib/motion.ts` (dört spring +
 `projectMomentum` + `rubberband` + `velocityFrom`) ve `ScrollRail.tsx`, apple-design
