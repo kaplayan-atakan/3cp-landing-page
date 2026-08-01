@@ -26,6 +26,10 @@ vite.config.d.ts
 # Playwright MCP session artefacts
 .playwright-mcp/
 
+# Playwright rota duman testi — koşu çıktısı, kaynak değil
+test-results/
+playwright-report/
+
 # impeccable-ignore-start
 # Ephemeral output, runtime state, and per-dev overrides.
 # Unanchored: .impeccable may sit at the repo root or under a nested
