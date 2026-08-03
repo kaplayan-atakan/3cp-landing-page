@@ -812,11 +812,25 @@ sayfa ayrı chunk. C'nin chunk'ları: `Demo` 6.58 kB, `About` 4.20, `ModuleDetai
 | (B) Dön | **74.13 kB** | −17.87 | — | Hayır | yok |
 | (C) Ara yol | 88.32 kB | −3.68 | +14.19 | Evet (gecikmeli) | sayfa başına 1 |
 
+### KARAR: (A) — 2026-08-03, ürün sahibi
+
+**Seçilen: (A) Kal.** Rota geçişi kalıyor; +17.87 kB gzip bedeli kabul edildi.
+Kod değişikliği gerekmedi — çalışma ağacı zaten (A) hâlindeydi.
+
+Bunun anlamı, ileride yeniden tartışılmasın diye açıkça yazılıyor: data
+router'ın veri katmanı (`loader`/`action`/`useLoaderData`) **kullanılmıyor ve
+kullanılmayacak varsayımıyla** bu bedel ödenmiyor — bedelin karşılığı yalnız
+sayfa geçişidir. Sonradan gerçek `loader`/`action` kullanılırsa bedelin bir
+kısmı zaten ödenmiş olur ve bu karar daha da lehte döner.
+
+Bundle bir performans bütçesine takılırsa **yeniden ölçüm gerekmez**: (B) ve
+(C) rakamları ve (B)'nin geri-alma listesi aşağıda hazır durur.
+
 ### Bu bir öneri değil, bir karar maddesidir
 
 **Hiçbir şey kendiliğinden geri alınmadı.** Çalışma ağacı (A) hâlinde bırakıldı.
 Karar ürün sahibinindir; burada yapılan iş yalnız üç seçeneği **ölçülmüş** hâlde
-yan yana koymaktı.
+yan yana koymaktı. *(Karar yukarıda verildi: (A).)*
 
 Karar (B) yönünde verilirse geri alınacaklar: `src/App.tsx` (data router →
 `<Routes>`), `src/main.tsx` (`RouterProvider` → `<BrowserRouter>`),
