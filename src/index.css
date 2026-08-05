@@ -98,6 +98,143 @@
   }
 }
 
+/* =====================================================================
+   Rota geçişleri — View Transitions API
+
+   apple-design §7 (Spatial consistency): bir şey nereden gittiyse oradan
+   döner, ve etkileşim kaynağına çıpalanır. Eskiden rota değişimi
+   `window.scrollTo({top: 0})` + odak sıçramasıydı: tıklanan kart ile açılan
+   sayfa arasında hiçbir uzamsal bağ kurulmuyordu.
+
+   Katmanlar (JS tarafı: components/site/TransitionLink.tsx):
+     site-basligi / site-altligi  → kabuk. Adlandırıldıkları için `root`
+       grubunun dışına çıkarlar ve iki tarafta AYNI olduklarından hiç
+       kıpırdamazlar. Çerçevenin sabit kalması, hareketin "içerik değişti"
+       bilgisini taşımasını sağlar.
+     sayfa-govdesi                → değişen içerik.
+     modul-basligi                → paylaşılan öğe: tıklanan modül kartı,
+       hedef sayfanın başlığına MORPH eder (§7 "anchored to its source").
+
+   Süre/eğri kararı, `3cp-motion-language` §2-§3 altında:
+     Rota değişimi bir "bölüm girişi"dir → 400-700ms bandı → `slow` (500ms).
+     `medium` (300ms) bilerek SEÇİLMEDİ: 300ms hiçbir bandın içinde değil
+     (mikro 150-250, bölüm girişi 400-700). Eğri token'dan; yeni cubic-bezier
+     üretilmedi.
+   ===================================================================== */
+
+::view-transition-group(*) {
+  animation-duration: var(--motion-duration-slow);
+  animation-timing-function: var(--motion-ease-out-expo);
+}
+
+/* Kabuk ve gövde adlandırıldığı için `root` grubunda değişen bir şey kalmıyor;
+   onu da soldurmak içerik geçişiyle yarışan ikinci bir fade üretirdi. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Kabuk kıpırdamaz. */
+::view-transition-old(site-basligi),
+::view-transition-new(site-basligi),
+::view-transition-old(site-altligi),
+::view-transition-new(site-altligi) {
+  animation: none;
+}
+
+/*
+ * Başlık geçiş katmanında DAİMA en üstte.
+ *
+ * Ölçülmüş sorun: geçiş grupları, adlandırılmış öğelerin belge sırasına göre
+ * boyanıyor. `main` DOM'da `header`dan sonra geldiği için `sayfa-govdesi`
+ * anlık görüntüsü (2391px) yapışkan başlığın (47px) ÜSTÜNE biniyor ve geçiş
+ * boyunca başlık kayboluyordu. z-index sırayı tersine çevirir.
+ * Kabuğun sabit kalması bu geçişin taşıdığı bilginin ta kendisi (§7).
+ */
+::view-transition-group(site-basligi) {
+  z-index: 10;
+}
+
+/*
+ * Giriş ve çıkış AYNI yolda (§7): içerik tek eksende, aynı iki değer arasında
+ * gidip gelir — biri diğerinin tersi. Yön (ileri/geri) taşınmadığı için kayma
+ * yerine ölçek seçildi: kayma yönü yanlış tahmin edilirse geri gitmek ileri
+ * gitmek gibi görünür; ölçek her iki yönde de doğrudur.
+ * Yalnız `transform` ve `opacity` (motion §1).
+ */
+@keyframes govde-cikis {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+@keyframes govde-giris {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+::view-transition-old(sayfa-govdesi) {
+  animation-name: govde-cikis;
+}
+
+::view-transition-new(sayfa-govdesi) {
+  animation-name: govde-giris;
+}
+
+/* Paylaşılan başlık: kart → sayfa başlığı morph'u. `quint` token'ı zaten
+   "kart/panel girişi" için tanımlı. */
+::view-transition-group(modul-basligi) {
+  animation-timing-function: var(--motion-ease-out-quint);
+}
+
+/*
+ * Paylaşılan öğenin KAYNAK tarafı. `vt-kaynak` sınıfını TransitionLink, geçiş
+ * sürerken tıklanan bağlantıya basar; ad yalnız o kartın başlığına iner.
+ * Ad aynı anda TEK öğede olabilir — 13 kartın hepsine sabit ad verilseydi
+ * tarayıcı çakışma yüzünden geçişi tamamen iptal ederdi.
+ */
+.vt-kaynak [data-vt-target] {
+  view-transition-name: modul-basligi;
+}
+
+/*
+ * KISIT: reduced-motion'da geçiş "daha yumuşak" değil, TAMAMEN kapalı.
+ * Bu ikinci kapı — birincisi TransitionLink'in `startViewTransition`'ı hiç
+ * çağırmaması. İkisi birden var çünkü yukarıdaki global reduced-motion bloğu
+ * `*` seçicisiyle yazılmış ve `*` pseudo-element'leri EŞLEŞTİRMEZ; yani
+ * ::view-transition-* oradan hiç etkilenmez.
+ */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/*
+ * Şeffaflık tercihi — apple-design §14 üç bağımsız sinyalden ikincisi.
+ * Yarı saydam üst çubuk, tercihi kapatan kullanıcıda OPAK yüzeye döner ve
+ * blur tamamen kalkar (bulanıklık bir okunabilirlik maliyetidir, dekor değil).
+ *
+ * Renk icat edilmiyor: aynı L1 sayfa zemini, yalnız opaklık 1'e çıkıyor —
+ * `3cp-brand-system` §1'in "beşinci renk yasağı" korunur.
+ *
+ * Katman notu: bu blok `@tailwind utilities`ten SONRA ve katmansız yazıldı;
+ * `.material-chrome` ile `.bg-surface-page/85` aynı özgüllükte (0,1,0), kaynak
+ * sırası kazandırır. Yukarıdaki reduced-motion bloğu da aynı yolla çalışıyor.
+ */
+@media (prefers-reduced-transparency: reduce) {
+  .material-chrome {
+    background-color: rgb(var(--color-background-page));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 /*
  * Higher-contrast preference: the base theme targets AA, this is the takviye on
  * top. Borders are the first thing to disappear for a low-vision user, so bind

@@ -1,6 +1,13 @@
-import { Link, Navigate, useParams } from 'react-router-dom';
-import { getModule, moduleNeighbours } from '../data/modules';
-import { Card, FazBadge, Section, SectionTitle } from '../components/site/bits';
+import { Link, Navigate, useParams } from "react-router-dom";
+import { getModule, moduleNeighbours } from "../data/modules";
+import {
+  Card,
+  FazBadge,
+  PRESS_LINK,
+  Section,
+  SectionTitle,
+} from "../components/site/bits";
+import { TransitionLink } from "../components/site/TransitionLink";
 
 /**
  * /moduller/:slug — 13 modülün tamamı bu TEK bileşenden render edilir.
@@ -21,7 +28,7 @@ export function ModuleDetail() {
         <nav aria-label="Konum" className="mb-6">
           <Link
             to="/moduller"
-            className="inline-flex min-h-[44px] items-center gap-2 font-mono text-[0.78rem] tracking-[0.06em] text-content-secondary transition-colors duration-medium ease-smooth hover:text-content-primary"
+            className={`inline-flex min-h-[44px] items-center gap-2 font-mono text-[0.78rem] tracking-[0.06em] text-content-secondary hover:text-content-primary ${PRESS_LINK}`}
           >
             <span aria-hidden="true">←</span> Modüller
           </Link>
@@ -31,7 +38,14 @@ export function ModuleDetail() {
           <FazBadge faz={mod.faz} />
         </div>
 
-        <h1 className="max-w-[16ch] font-display text-[clamp(2.3rem,5.5vw,4.2rem)] font-bold leading-[0.99] tracking-[-0.022em] [font-variation-settings:'wdth'_114,'wght'_700]">
+        {/* Paylaşılan öğenin HEDEF tarafı: dizinde tıklanan kartın başlığı
+            buraya morph eder (apple-design §7 "anchored to its source").
+            Tracking ayrıca boyuta göre kademelendi — clamp 2.3rem→4.2rem
+            arasında tek bir em değeri bir uçta daima yanlış (§15). */}
+        <h1
+          style={{ viewTransitionName: "modul-basligi" }}
+          className="max-w-[16ch] font-display text-[clamp(2.3rem,5.5vw,4.2rem)] font-bold leading-[0.99] tracking-[-0.015em] sm:tracking-[-0.019em] lg:tracking-[-0.023em] [font-variation-settings:'wdth'_114,'wght'_700]"
+        >
           {mod.title}
         </h1>
 
@@ -92,7 +106,7 @@ export function ModuleDetail() {
               <li
                 key={s.path}
                 className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-4 ${
-                  i > 0 ? 'border-t border-edge-subtle' : ''
+                  i > 0 ? "border-t border-edge-subtle" : ""
                 }`}
               >
                 <span className="text-[1rem]">{s.label}</span>
@@ -123,32 +137,37 @@ export function ModuleDetail() {
           className="flex flex-col gap-3 border-t border-edge-subtle pt-8 sm:flex-row sm:justify-between"
         >
           {prev ? (
-            <Link
+            /* Burada `sharedName` YOK ve bu bilinçli: bu sayfanın h1'i zaten
+               `modul-basligi` adını taşıyor, hedefin h1'i de taşıyacak. Ad
+               aynı anda TEK öğede olabilir — komşu bağlantısına da verilseydi
+               eski taraf iki adaya sahip olur ve tarayıcı geçişi tamamen iptal
+               ederdi. Adsız bırakınca başlık doğrudan başlığa akıyor. */
+            <TransitionLink
               to={`/moduller/${prev.slug}`}
               className="group inline-flex min-h-[44px] flex-col justify-center"
             >
               <span className="font-mono text-[0.74rem] tracking-[0.06em] text-content-subtle">
                 ← Önceki
               </span>
-              <span className="font-semibold transition-colors duration-medium ease-smooth group-hover:text-accent-fg">
+              <span className="font-semibold transition-colors duration-fast ease-smooth group-hover:text-accent-fg group-active:text-accent-fg">
                 {prev.title}
               </span>
-            </Link>
+            </TransitionLink>
           ) : (
             <span />
           )}
           {next && (
-            <Link
+            <TransitionLink
               to={`/moduller/${next.slug}`}
               className="group inline-flex min-h-[44px] flex-col justify-center sm:items-end"
             >
               <span className="font-mono text-[0.74rem] tracking-[0.06em] text-content-subtle">
                 Sonraki →
               </span>
-              <span className="font-semibold transition-colors duration-medium ease-smooth group-hover:text-accent-fg">
+              <span className="font-semibold transition-colors duration-fast ease-smooth group-hover:text-accent-fg group-active:text-accent-fg">
                 {next.title}
               </span>
-            </Link>
+            </TransitionLink>
           )}
         </nav>
       </Section>

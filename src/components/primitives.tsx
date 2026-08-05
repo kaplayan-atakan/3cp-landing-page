@@ -1,8 +1,14 @@
-import { type PointerEvent, type ReactNode } from 'react';
-import { ArrowRight } from 'lucide-react';
-import { motion, useMotionTemplate, useMotionValue, useSpring } from 'motion/react';
-import { usePrefersReducedMotion } from '../hooks';
-import { cn } from '../lib/utils';
+import { type PointerEvent, type ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useSpring,
+} from "motion/react";
+import { usePrefersReducedMotion } from "../hooks";
+import { EASE_OUT_QUART } from "../lib/motion";
+import { cn } from "../lib/utils";
 
 /**
  * Canonical transition for hover and state changes across the page.
@@ -11,7 +17,15 @@ import { cn } from '../lib/utils';
  * definition of CSS `ease`, so the page's one "designed" transition was the
  * browser default at triple the length a hover should take.
  */
-export const TRANSITION = 'transition-all duration-medium ease-smooth';
+/*
+ * `transition-all` idi — `3cp-motion-language` §10'un adıyla andığı kırmızı
+ * bayrak: odak halkasının outline'ını da geçiş yapar, bu yüzden src/index.css
+ * içinde onu geri almak için ayrı bir `:focus-visible` yaması gerekmişti.
+ * Neyin geçiş yaptığı artık adlandırılıyor. Süre de 300ms'den 150ms'e indi:
+ * bunlar hover/durum geçişleri, yani §2'nin 150-250ms mikro etkileşim bandı.
+ */
+export const TRANSITION =
+  "transition-[background-color,border-color,color,text-decoration-color,transform,opacity] duration-fast ease-smooth";
 
 /**
  * Press feedback. Apple's first principle is response: highlight on pointer
@@ -20,14 +34,14 @@ export const TRANSITION = 'transition-all duration-medium ease-smooth';
  * CSS is the whole implementation.
  */
 export const PRESS =
-  'transition-[transform,background-color,box-shadow] duration-instant ease-smooth motion-safe:active:scale-[0.97]';
+  "transition-[transform,background-color,box-shadow] duration-instant ease-smooth motion-safe:active:scale-[0.97]";
 
 /* ------------------------------------------------------------------ */
 /* TextRollButton                                                      */
 /* ------------------------------------------------------------------ */
 
 /** `primary` açık zeminde, `onDark` kasıtlı koyu bantta kullanılır. */
-type ButtonVariant = 'primary' | 'onDark';
+type ButtonVariant = "primary" | "onDark";
 
 interface TextRollButtonProps {
   label: string;
@@ -51,13 +65,13 @@ interface TextRollButtonProps {
  *  gelir (`on-brand`), asla açık bir mürekkep değil.
  */
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-hovered',
-  onDark: 'bg-cream-fixed text-indigo-fixed hover:bg-brand',
+  primary: "bg-accent text-on-accent hover:bg-accent-hovered",
+  onDark: "bg-cream-fixed text-indigo-fixed hover:bg-brand",
 };
 
 const CIRCLE_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-on-accent text-accent',
-  onDark: 'bg-indigo-fixed text-cream-fixed',
+  primary: "bg-on-accent text-accent",
+  onDark: "bg-indigo-fixed text-cream-fixed",
 };
 
 /**
@@ -69,8 +83,8 @@ const CIRCLE_VARIANTS: Record<ButtonVariant, string> = {
 export function TextRollButton({
   label,
   href,
-  variant = 'primary',
-  className = '',
+  variant = "primary",
+  className = "",
   ariaLabel,
 }: TextRollButtonProps) {
   return (
@@ -80,9 +94,7 @@ export function TextRollButton({
       className={`group inline-flex items-center gap-2 rounded-full font-medium ${PRESS} ${BUTTON_VARIANTS[variant]} ${className}`}
     >
       <span className="relative block h-[20px] overflow-hidden">
-        <span
-          className="flex flex-col leading-[20px] transition-transform duration-medium ease-smooth group-hover:-translate-y-1/2"
-        >
+        <span className="flex flex-col leading-[20px] transition-transform duration-medium ease-smooth group-hover:-translate-y-1/2">
           <span className="block h-[20px]">{label}</span>
           <span className="block h-[20px]" aria-hidden="true">
             {label}
@@ -106,20 +118,20 @@ export function TextRollButton({
 /* StatusBadge                                                         */
 /* ------------------------------------------------------------------ */
 
-type BadgeTone = 'success' | 'neutral' | 'information';
+type BadgeTone = "success" | "neutral" | "information";
 
 interface StatusBadgeProps {
   label: string;
   tone?: BadgeTone;
   /** 'pill' = rounded-full text-xs (sector strip); 'tag' = rounded text-[10px] (matrix). */
-  shape?: 'pill' | 'tag';
+  shape?: "pill" | "tag";
   className?: string;
 }
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  success: 'bg-success text-success-fg',
-  neutral: 'bg-neutral-100 text-neutral-600',
-  information: 'bg-information text-information-fg',
+  success: "bg-success text-success-fg",
+  neutral: "bg-neutral-100 text-neutral-600",
+  information: "bg-information text-information-fg",
 };
 
 /**
@@ -128,14 +140,14 @@ const BADGE_TONES: Record<BadgeTone, string> = {
  */
 export function StatusBadge({
   label,
-  tone = 'neutral',
-  shape = 'tag',
-  className = '',
+  tone = "neutral",
+  shape = "tag",
+  className = "",
 }: StatusBadgeProps) {
   const shapeClasses =
-    shape === 'pill'
-      ? 'rounded-full px-3 py-1 text-xs font-bold'
-      : 'rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide';
+    shape === "pill"
+      ? "rounded-full px-3 py-1 text-xs font-bold"
+      : "rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide";
 
   return (
     <span
@@ -199,8 +211,22 @@ export function Reveal({ children, delay = 0, className }: RevealProps) {
       className={className}
       initial={reducedMotion ? false : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '0px 0px -100px 0px' }}
-      transition={{ duration: 0.4, delay, ease: [0.25, 0.1, 0.25, 1] }}
+      viewport={{ once: true, margin: "0px 0px -100px 0px" }}
+      /*
+       * Eğri `[0.25, 0.1, 0.25, 1]` idi — bu, CSS `ease`in birebir tanımı,
+       * yani yavaş başlayan bir ease-in-out. Bu dosyanın kendi 10-12. satırları
+       * ve `3cp-motion-language` §3 tam olarak bunu yasaklıyordu: sayfanın tek
+       * "tasarlanmış" giriş eğrisi aslında tarayıcı varsayılanıydı.
+       * Token'daki dört eğriden biri seçildi (§10: yeni cubic-bezier uydurma).
+       *
+       * `transition` de artık reduced-motion'da sıfırlanıyor; §6'nın örneği
+       * hem `initial`ı hem `transition`ı kapatmayı şart koşuyor.
+       */
+      transition={
+        reducedMotion
+          ? { duration: 0 }
+          : { duration: 0.4, delay, ease: EASE_OUT_QUART }
+      }
     >
       {children}
     </motion.div>
@@ -218,10 +244,17 @@ export function Reveal({ children, delay = 0, className }: RevealProps) {
  * tenant isolation and an immutable audit trail; an unlabelled fake feed would
  * undercut exactly the claim the surrounding section is making.
  */
-export function DemoBadge({ label = 'Örnek görünüm · Demo verisi' }: { label?: string }) {
+export function DemoBadge({
+  label = "Örnek görünüm · Demo verisi",
+}: {
+  label?: string;
+}) {
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-surface-default px-3 py-1 font-mono text-[11px] text-neutral-600">
-      <span className="h-1.5 w-1.5 rounded-full bg-neutral-400" aria-hidden="true" />
+      <span
+        className="h-1.5 w-1.5 rounded-full bg-neutral-400"
+        aria-hidden="true"
+      />
       {label}
     </span>
   );
@@ -235,7 +268,9 @@ export function DemoBadge({ label = 'Örnek görünüm · Demo verisi' }: { labe
 export function StatPair({ value, label }: { value: string; label: string }) {
   return (
     <div>
-      <p className="font-mono text-xl font-bold tabular-nums text-neutral-900">{value}</p>
+      <p className="font-mono text-xl font-bold tabular-nums text-neutral-900">
+        {value}
+      </p>
       <p className="mt-1 text-xs leading-snug text-neutral-600">{label}</p>
     </div>
   );
@@ -259,13 +294,19 @@ interface PremiumCardProps {
  * Only box-shadow and transform animate (no layout shift); the lift is disabled
  * under reduced-motion. This is the single "designer's hand" card primitive.
  */
-export function PremiumCard({ children, className, hairline = true, cornerLabel }: PremiumCardProps) {
+export function PremiumCard({
+  children,
+  className,
+  hairline = true,
+  cornerLabel,
+}: PremiumCardProps) {
   const reducedMotion = usePrefersReducedMotion();
   return (
     <div
       className={cn(
-        'group relative overflow-hidden rounded-xl border border-neutral-200 bg-surface-raised p-6 shadow-raised transition-shadow duration-medium ease-smooth',
-        !reducedMotion && 'hover:-translate-y-0.5 hover:shadow-overlay motion-safe:transition-[transform,box-shadow] motion-safe:active:scale-[0.99]',
+        "group relative overflow-hidden rounded-xl border border-neutral-200 bg-surface-raised p-6 shadow-raised transition-shadow duration-medium ease-smooth",
+        !reducedMotion &&
+          "hover:-translate-y-0.5 hover:shadow-overlay motion-safe:transition-[transform,box-shadow] motion-safe:active:scale-[0.99]",
         className,
       )}
     >
@@ -318,7 +359,12 @@ const GLOW_SPRING = { stiffness: 180, damping: 26 };
  * the springs never leave 0). A very faint token-teal glow follows the
  * pointer inside the card; it fades out on leave via its own spring.
  */
-export function TiltCard({ children, className, hairline, cornerLabel }: PremiumCardProps) {
+export function TiltCard({
+  children,
+  className,
+  hairline,
+  cornerLabel,
+}: PremiumCardProps) {
   const reducedMotion = usePrefersReducedMotion();
 
   const rotateX = useSpring(0, TILT_SPRING);
@@ -330,7 +376,7 @@ export function TiltCard({ children, className, hairline, cornerLabel }: Premium
   const glowImage = useMotionTemplate`radial-gradient(280px circle at ${glowX}% ${glowY}%, rgb(var(--color-aqua) / 0.30), transparent 70%)`;
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || event.pointerType !== 'mouse') return;
+    if (reducedMotion || event.pointerType !== "mouse") return;
     const rect = event.currentTarget.getBoundingClientRect();
     const px = (event.clientX - rect.left) / rect.width;
     const py = (event.clientY - rect.top) / rect.height;
@@ -354,7 +400,11 @@ export function TiltCard({ children, className, hairline, cornerLabel }: Premium
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
-      <PremiumCard className={className} hairline={hairline} cornerLabel={cornerLabel}>
+      <PremiumCard
+        className={className}
+        hairline={hairline}
+        cornerLabel={cornerLabel}
+      >
         <motion.span
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
@@ -382,13 +432,17 @@ interface GrainOverlayProps {
   className?: string;
 }
 
-export function GrainOverlay({ className = 'opacity-[0.02]' }: GrainOverlayProps) {
+export function GrainOverlay({
+  className = "opacity-[0.02]",
+}: GrainOverlayProps) {
   return (
     <div
-      className={cn('pointer-events-none absolute inset-0 mix-blend-multiply', className)}
+      className={cn(
+        "pointer-events-none absolute inset-0 mix-blend-multiply",
+        className,
+      )}
       style={{ backgroundImage: GRAIN_DATA_URI }}
       aria-hidden="true"
     />
   );
 }
-

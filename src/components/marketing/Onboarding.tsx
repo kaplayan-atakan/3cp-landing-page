@@ -12,7 +12,7 @@ import { DemoBadge, Reveal, SectionHeader, TRANSITION } from '../primitives';
  * the reader's interest in it. Widen the grid and this constant is what has to
  * shrink.
  */
-const CELL_STAGGER = 0.045;
+const CELL_STAGGER = 0.06;
 const CELL_DURATION = 0.2;
 
 /**
@@ -168,7 +168,7 @@ export function Onboarding() {
           {ONBOARDING_STEPS.map((step, index) => {
             const Icon = step.icon;
             return (
-              <Reveal key={step.number} delay={index * 0.05}>
+              <Reveal key={step.number} delay={index * 0.06}>
                 <div
                   className={`flex h-full flex-col border-t-2 border-neutral-200 pt-6 hover:border-content-primary ${TRANSITION}`}
                 >

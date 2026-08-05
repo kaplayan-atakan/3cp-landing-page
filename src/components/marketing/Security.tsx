@@ -49,7 +49,7 @@ export function Security() {
           {SECURITY_PILLARS.map((pillar, index) => {
             const Icon = pillar.icon;
             return (
-              <Reveal key={pillar.title} delay={index * 0.05}>
+              <Reveal key={pillar.title} delay={index * 0.06}>
                 <PremiumCard className="flex h-full flex-col">
                   <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-brand-subtle text-on-brand">
                     <Icon size={20} aria-hidden="true" />

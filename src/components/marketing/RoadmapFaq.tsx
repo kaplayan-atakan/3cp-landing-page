@@ -1,7 +1,7 @@
-import { useId, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-import { PHASES, FAQ } from '../../data/content';
-import { PremiumCard, Reveal, SectionHeader } from '../primitives';
+import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { PHASES, FAQ } from "../../data/content";
+import { PremiumCard, Reveal, SectionHeader } from "../primitives";
 
 /**
  * FAQ disclosure that opens smoothly instead of the native <details> snap.
@@ -39,7 +39,10 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
   const buttonId = useId();
 
   return (
-    <div className="border-b border-neutral-200 py-4">
+    // `py-4` butonun KENDİSİNE taşındı: eskiden ebeveyn div'deydi, yani dolgulu
+    // alan tıklanabilir değildi ve etkin dokunma yüksekliği metin satırı
+    // kadardı (~24px, 44px eşiğinin altında).
+    <div className="border-b border-neutral-200">
       <h3>
         <button
           type="button"
@@ -47,14 +50,20 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
           aria-expanded={open}
           aria-controls={regionId}
           onClick={() => setOpen((value) => !value)}
-          className="flex w-full cursor-pointer items-center justify-between gap-4 text-left"
+          // apple-design §1: dosyanın TEK gerçek etkileşimli öğesiydi ve
+          // basmada hiçbir şey olmuyordu — üstelik tıklanamayan PremiumCard'lar
+          // basma geri bildirimi veriyordu. Ölçek yerine renk taahhüdü: satır
+          // içi bir açılır başlıkta küçülme titreme gibi okunur.
+          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-4 py-4 text-left transition-colors duration-fast ease-smooth active:text-neutral-600 active:duration-instant"
         >
-          <span className="text-base font-medium text-neutral-900">{question}</span>
+          <span className="text-base font-medium text-neutral-900">
+            {question}
+          </span>
           <ChevronDown
             size={18}
             aria-hidden="true"
             className={`shrink-0 text-neutral-600 transition-transform duration-medium ease-smooth ${
-              open ? 'rotate-180' : 'rotate-0'
+              open ? "rotate-180" : "rotate-0"
             }`}
           />
         </button>
@@ -64,13 +73,13 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
         role="region"
         aria-labelledby={buttonId}
         className={`grid transition-[grid-template-rows,visibility] duration-medium ease-smooth ${
-          open ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'
+          open ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"
         }`}
       >
         <div className="overflow-hidden">
           <p
             className={`pt-3 text-sm leading-relaxed text-neutral-600 transition-opacity duration-medium ease-smooth ${
-              open ? 'opacity-100' : 'opacity-0'
+              open ? "opacity-100" : "opacity-0"
             }`}
           >
             {answer}
@@ -110,10 +119,12 @@ export function RoadmapFaq() {
             {PHASES.map((phase, index) => (
               <Reveal key={phase.phase}>
                 <PremiumCard
-                  cornerLabel={String(index + 1).padStart(2, '0')}
+                  cornerLabel={String(index + 1).padStart(2, "0")}
                   className="flex h-full flex-col"
                 >
-                  <h3 className="text-base font-semibold text-neutral-900">{phase.phase}</h3>
+                  <h3 className="text-base font-semibold text-neutral-900">
+                    {phase.phase}
+                  </h3>
                   <p className="mt-2 text-sm leading-relaxed text-neutral-600">
                     {phase.description}
                   </p>
@@ -128,7 +139,11 @@ export function RoadmapFaq() {
           <SectionHeader pill="Sık Sorulan Sorular" title="Merak edilenler" />
           <div className="mx-auto max-w-[820px] px-5 sm:px-8 lg:px-12">
             {FAQ.map((item) => (
-              <FaqItem key={item.question} question={item.question} answer={item.answer} />
+              <FaqItem
+                key={item.question}
+                question={item.question}
+                answer={item.answer}
+              />
             ))}
           </div>
         </div>

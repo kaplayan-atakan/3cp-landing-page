@@ -1,5 +1,11 @@
-import { CONTACT_EMAIL } from '../data/content';
-import { Card, PageHead, Section } from '../components/site/bits';
+import { CONTACT_EMAIL } from "../data/content";
+import {
+  Card,
+  PRESS,
+  PRESS_LINK,
+  PageHead,
+  Section,
+} from "../components/site/bits";
 
 /**
  * /iletisim — tek eylem: demo talebi.
@@ -9,21 +15,21 @@ import { Card, PageHead, Section } from '../components/site/bits';
  */
 
 const KONULAR = [
-  'Kaç şubeniz var, kaç marka yönetiyorsunuz',
-  'Bugün müşteri geri bildirimini nasıl topluyorsunuz',
-  'Hangi POS ve çağrı merkezi altyapısını kullanıyorsunuz',
+  "Kaç şubeniz var, kaç marka yönetiyorsunuz",
+  "Bugün müşteri geri bildirimini nasıl topluyorsunuz",
+  "Hangi POS ve çağrı merkezi altyapısını kullanıyorsunuz",
 ];
 
 export function Contact() {
-  const konu = encodeURIComponent('3CP demo talebi');
+  const konu = encodeURIComponent("3CP demo talebi");
   const govde = encodeURIComponent(
-    'Merhaba,\n\n' +
-      'Zincirimiz için 3CP demosu görmek istiyoruz.\n\n' +
-      'Şube sayısı: \n' +
-      'Marka sayısı: \n' +
-      'Kullandığımız POS: \n' +
-      'Geri bildirimi bugün nasıl topluyoruz: \n\n' +
-      'Teşekkürler.',
+    "Merhaba,\n\n" +
+      "Zincirimiz için 3CP demosu görmek istiyoruz.\n\n" +
+      "Şube sayısı: \n" +
+      "Marka sayısı: \n" +
+      "Kullandığımız POS: \n" +
+      "Geri bildirimi bugün nasıl topluyoruz: \n\n" +
+      "Teşekkürler.",
   );
 
   return (
@@ -42,19 +48,19 @@ export function Contact() {
             </p>
             <a
               href={`mailto:${CONTACT_EMAIL}?subject=${konu}&body=${govde}`}
-              className="mt-4 inline-flex min-h-[48px] items-center rounded-[10px] bg-accent px-6 font-semibold text-on-accent transition-transform duration-medium ease-smooth hover:-translate-y-0.5"
+              className={`mt-4 inline-flex min-h-[48px] items-center rounded-[10px] bg-accent px-6 font-semibold text-on-accent motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 ${PRESS}`}
             >
               Demo talebi gönder
             </a>
             <p className="mt-4 text-[0.95rem] leading-relaxed text-content-secondary">
               Bağlantı e-posta uygulamanızı hazır bir taslakla açar. Dilerseniz
-              doğrudan{' '}
+              doğrudan{" "}
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="font-mono text-[0.9rem] underline decoration-edge-default underline-offset-4 transition-colors duration-medium ease-smooth hover:decoration-content-primary"
+                className={`font-mono text-[0.9rem] underline decoration-edge-default underline-offset-4 hover:decoration-content-primary ${PRESS_LINK}`}
               >
                 {CONTACT_EMAIL}
-              </a>{' '}
+              </a>{" "}
               adresine de yazabilirsiniz.
             </p>
             <p className="mt-6 border-t border-edge-subtle pt-4 text-[0.9rem] leading-relaxed text-content-subtle">
@@ -81,8 +87,8 @@ export function Contact() {
               ))}
             </ul>
             <p className="mt-6 text-[0.95rem] leading-relaxed text-content-secondary">
-              Bunları bilirsek demoyu sizin gerçek yapınıza göre kurar, jenerik bir
-              gezinti yerine kendi şubelerinizi gösteririz.
+              Bunları bilirsek demoyu sizin gerçek yapınıza göre kurar, jenerik
+              bir gezinti yerine kendi şubelerinizi gösteririz.
             </p>
           </Card>
         </div>
