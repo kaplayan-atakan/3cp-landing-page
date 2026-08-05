@@ -187,10 +187,33 @@ jobs:
           echo "canlı bundle:    $CANLI"
           [ "$BEKLENEN" = "$CANLI" ] || { echo "canlı site hâlâ eski derlemeyi servis ediyor"; exit 1; }
 
-          # Bundle'ın kendisi ve derin bir SPA rotası (Caddy try_files) çalışıyor mu
-          for yol in "$BEKLENEN" "/" "/moduller/anket" "/sunum" "/iletisim"; do
+          # Bundle'ın kendisi ve derin rotalar (Caddy try_files) çalışıyor mu
+          for yol in "$BEKLENEN" "/" "/hakkinda" "/moduller/anket" "/sunum" "/iletisim"; do
             kod=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://hi.3cp.app$yol")
             printf '%-24s %s\n' "$yol" "$kod"
             [ "$kod" = "200" ] || { echo "beklenmeyen durum kodu"; exit 1; }
           done
+
+          # SEO tabanı. Bunlar bir kez kırıldığında sessizce kırılır: site
+          # çalışmaya devam eder, yalnız arama motoru yanlış şeyi görür.
+          echo "--- SEO ---"
+
+          # robots.txt gerçekten metin mi. Eskiden SPA fallback yüzünden HTML
+          # dönüyordu (content-type: text/html) — bot robots yerine sayfa alıyordu.
+          rtip=$(curl -s -o /dev/null -w '%header{content-type}' --max-time 20 https://hi.3cp.app/robots.txt)
+          echo "robots.txt content-type: $rtip"
+          case "$rtip" in text/plain*) ;; *) echo "robots.txt metin değil"; exit 1;; esac
+
+          # Bilinmeyen adres GERÇEK 404 dönmeli. Soft-404 (200 + ana sayfa)
+          # arama motoruna sonsuz sayıda 'geçerli' URL gösteriyordu.
+          kod404=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://hi.3cp.app/boyle-bir-sayfa-yok)
+          echo "bilinmeyen yol: $kod404"
+          [ "$kod404" = "404" ] || { echo "soft-404: bilinmeyen yol $kod404 döndü"; exit 1; }
+
+          # Prerender çalışıyor mu: iç sayfa KENDİ başlığını taşımalı. Kök
+          # index.html servis edilseydi buraya ana sayfanın başlığı düşerdi.
+          bas=$(curl -fsS --max-time 20 https://hi.3cp.app/moduller/anket | grep -oE '<title>[^<]*</title>' | head -1)
+          echo "iç sayfa başlığı: $bas"
+          case "$bas" in *"Anket ve NPS"*) ;; *) echo "prerender edilmiş başlık gelmedi"; exit 1;; esac
+
           echo "teslimat doğrulandı"
