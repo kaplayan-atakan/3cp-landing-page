@@ -64,6 +64,101 @@
     background-image: none;
     color: rgb(var(--color-aqua));
   }
+
+  /*
+   * ————— Akış: scroll ile sürülen giriş, SIFIR JS —————
+   *
+   * Neden kütüphane değil: `motion/react` bundle'a +41.17 kB gzip ekliyor
+   * (ölçüldü: 92.00 → 133.17 kB). Buradaki iş — öğe görünüme girerken
+   * belirmesi — CSS'in `animation-timeline: view()` özelliğinin tam olarak
+   * tarif ettiği şey, üstelik compositor'da koşuyor.
+   *
+   * DİNLENME HÂLİ GÖRÜNÜR OLMAK ZORUNDA. Kural yalnız `@supports` içinde
+   * tanımlı; desteklemeyen tarayıcıda `.akis` hiçbir şey yapmaz ve içerik
+   * olduğu gibi durur. Bu bilinçli: ada ağacındaki `SectorVerticals`
+   * `opacity: 0` dinlenme hâliyle yazılmıştı ve gözlemci ateşlemezse içerik
+   * KALICI kayboluyordu. Burada o hata yapısal olarak imkânsız.
+   *
+   * Yalnız `opacity` ve `transform` (3cp-motion-language §1).
+   */
+  .akis {
+    /* Dinlenme hâli bilerek BOŞ — görünürlük varsayılan. */
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .akis {
+        animation: akis-giris linear both;
+        animation-timeline: view();
+        /*
+         * Kademeleme `animation-delay` ile YAPILAMAZ: scroll ekseninde zaman
+         * yok, konum var. Gecikme bu yüzden aralığın kendisini kaydırıyor —
+         * ızgaradaki her kart bir öncekinden birkaç yüzde sonra çözülür.
+         * Değer satır içinde `--akis-gecikme` ile veriliyor.
+         */
+        animation-range: entry calc(4% + var(--akis-gecikme, 0%)) entry
+          calc(46% + var(--akis-gecikme, 0%));
+      }
+    }
+  }
+}
+
+@keyframes akis-giris {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/*
+ * Boru hattı ışını — /sunum'daki üç adımı scroll ilerledikçe "çözen" dikey
+ * çizgi. Adanın `HowItWorks.tsx`'i bunu `useScroll` + `ResizeObserver` +
+ * ölçülmüş geometriyle yapıyordu; CSS aynı şeyi `scaleY` ile ve JS'siz yapar.
+ * transform-origin üstte, yani ışın yukarıdan aşağı büyür.
+ */
+@keyframes isin-buyur {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .isin {
+      transform-origin: top;
+      animation: isin-buyur linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 70%;
+    }
+  }
+}
+
+/*
+ * Duygu çubuğu — soldan açılır. Ada bunu `clip-path` ile yapıyordu; §1 yalnız
+ * `transform` ve `opacity`e izin veriyor ve `clip-path` her karede yeniden
+ * boyama demek. Görsel sonuç aynı, maliyet değil.
+ */
+@keyframes cubuk-ac {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cubuk {
+      transform-origin: left;
+      animation: cubuk-ac linear both;
+      animation-timeline: view();
+      animation-range: entry 25% entry 80%;
+    }
+  }
 }
 
 @layer utilities {

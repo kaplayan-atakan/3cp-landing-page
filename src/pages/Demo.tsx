@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { usePrefersReducedMotion } from "../hooks";
+import { BoruHatti } from "../components/site/BoruHatti";
 import {
   Card,
   PRESS,
@@ -54,16 +55,6 @@ const ORNEKLER: Ornek[] = [
     ticket: false,
     sube: "Çankaya",
   },
-];
-
-const ADIMLAR = [
-  {
-    n: "01",
-    t: "Misafir yanıtlar",
-    d: "Masadaki karekod açılır, üyelik istenmez.",
-  },
-  { n: "02", t: "Metin sınıflanır", d: "Kategori, duygu ve kritiklik atanır." },
-  { n: "03", t: "Kayıt açılır", d: "Eşiği aşan geri bildirim şikayete döner." },
 ];
 
 /**
@@ -273,26 +264,16 @@ export function Demo() {
         </p>
       </Section>
 
-      <Section labelledBy="adimlar">
-        <SectionTitle id="adimlar">Üç adım, arada insan beklemez</SectionTitle>
-        <ol className="grid gap-4 md:grid-cols-3">
-          {ADIMLAR.map((a) => (
-            <li key={a.n}>
-              <Card className="h-full p-6">
-                <p className="font-display text-[2.2rem] font-bold leading-none tracking-[-0.03em] text-content-secondary [font-variation-settings:'wdth'_118,'wght'_700]">
-                  {a.n}
-                </p>
-                <h3 className="mt-4 font-display text-[1.12rem] font-semibold tracking-[-0.012em] [font-variation-settings:'wdth'_108,'wght'_600]">
-                  {a.t}
-                </h3>
-                <p className="mt-2 text-[0.95rem] leading-relaxed text-content-secondary">
-                  {a.d}
-                </p>
-              </Card>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-6">
+      {/*
+        Bu bölüm eskiden aynı zinciri ÜÇ DÜZ KARTLA anlatıyordu — yukarıdaki
+        etkileşimli canlandırmanın söylediğinin metin hâli. `docs/ada-agaci-karar.md`
+        bunu adadaki `HowItWorks` için "BAĞLA adayı" gerekçesi olarak
+        işaretlemişti: aynı anlatı, gerçek ekran görüntüleri ve scroll'a bağlı
+        bir ilerleme ile. Kartlar kaldırıldı, tekrar olurdu.
+      */}
+      <Section labelledBy="boru-hatti">
+        <BoruHatti />
+        <p className="mt-12">
           <Link
             to="/moduller/yapay-zeka"
             className={`inline-flex min-h-[44px] items-center gap-2 font-semibold underline decoration-edge-default underline-offset-4 hover:decoration-content-primary ${PRESS_LINK}`}

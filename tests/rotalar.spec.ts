@@ -23,6 +23,8 @@ const ROTALAR = [
   { yol: "/moduller", h1: "On üç modül, tek çekirdek" },
   { yol: "/moduller/kimlik-ve-yetki", h1: "Kimlik ve Yetki" },
   { yol: "/sunum", h1: "Bir yanıtın panele düşene kadarki yolu" },
+  { yol: "/guvenlik", h1: "Veri güvenliği ve KVKK" },
+  { yol: "/sss", h1: "Sık sorulanlar" },
   { yol: "/iletisim", h1: "Demo talep edin" },
 ] as const;
 
