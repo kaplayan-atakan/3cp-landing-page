@@ -78,6 +78,33 @@ jobs:
           [ "$missing" -eq 0 ] || { echo "index.html üretilmemiş dosyalara işaret ediyor"; exit 1; }
           echo "referans verilen tüm asset'ler yerinde ($(find dist -type f | wc -l) dosya)"
 
+      # ————— Rota duman testi —————
+      # Kapı BİLEREK `build` işinin içinde, artifact yüklemesinden ÖNCE duruyor:
+      # test kırmızıysa artifact hiç üretilmez, `deploy` işi de `needs: build`
+      # yüzünden hiç başlamaz. Yani başarısız bir test canlıya çıkamaz ve site
+      # son iyi sürümde kalır — teslimat yarıda kesilmiş olmaz, hiç başlamaz.
+      #
+      # Test, bu işte az önce derlenen dist/'i `vite preview` ile servis eder
+      # (playwright.config.ts CI'da yeniden derlemez). Sınanan bayt, birkaç adım
+      # sonra sunucuya gidecek baytın ta kendisi.
+      - name: Playwright tarayıcı önbelleği
+        uses: actions/cache@v4
+        with:
+          # Yalnız indirilen tarayıcı ikilisi (~130 MB) önbelleklenir. Sistem
+          # kütüphaneleri apt'ten gelir ve önbelleklenemez; onlar her koşuda
+          # kurulur ama ubuntu imajında çoğu zaten var, maliyeti birkaç saniye.
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # Yalnız chromium — playwright.config.ts tek proje tanımlıyor. Üç tarayıcı
+      # indirmek koşu başına ~300 MB fazladan trafik ve boşa dakika demekti.
+      - name: Chromium kur
+        run: npx playwright install --with-deps chromium
+
+      - name: Rota duman testi
+        run: npm test
+        timeout-minutes: 5
+
       - uses: actions/upload-artifact@v4
         with:
           name: dist
