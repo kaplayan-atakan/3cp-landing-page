@@ -33,8 +33,17 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 
   webServer: {
-    // `build` de dâhil: kapı, kaynağı değil TESLİM EDİLEN çıktıyı sınar.
-    command: "npm run build && npm run preview -- --port 4173 --strictPort",
+    // Kapı, kaynağı değil TESLİM EDİLEN çıktıyı sınar — bu yüzden `preview`,
+    // dev sunucu değil.
+    //
+    // CI'da `build` KASITLI olarak yok. Workflow'un `build` işi dist'i zaten
+    // üretti ve bu test onunla aynı işin içinde koşuyor; yeniden derlemek hem
+    // koşu başına boşa ~15 sn, hem de yanlış olurdu — o zaman sınanan çıktı,
+    // yayına giden çıktının bir KOPYASI olurdu. Böyle, test edilen bayt ile
+    // sunucuya giden bayt birebir aynı.
+    command: process.env.CI
+      ? "npm run preview -- --port 4173 --strictPort"
+      : "npm run build && npm run preview -- --port 4173 --strictPort",
     url: "http://localhost:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
