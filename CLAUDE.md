@@ -9,10 +9,10 @@ tek sayfalık tanıtım ve demo sitesi. Ana ürün ayrı bir repo'dadır (`C:\aa
 | :-- | :-- |
 | Build | Vite 5.4 · TypeScript 5.6 · **Next.js yok** |
 | UI | React 18.3 · Tailwind CSS **3.4** (v4 değil) |
-| Motion | `motion` 12.42 (`motion/react`) · repo sözlüğü `src/lib/motion.ts` |
+| Motion | **Kütüphane YOK** — hareket CSS ile: `animation-timeline: view()` + `.akis`/`.isin` (`src/index.css`). `motion` paketi bağımlılıkta duruyor ama hiçbir canlı dosya import etmiyor |
 | İkon | `lucide-react` |
-| Font | `@fontsource-variable/` — Inter · Playfair Display · JetBrains Mono (self-host) |
-| Magic UI | Paket değil — 3 bileşen elle vendor'lanmış: `src/components/magicui/` |
+| Font | `@fontsource-variable/` — **Archivo** (display, `wdth` ekseni) · Inter · JetBrains Mono (self-host) |
+| Magic UI | **Kaldırıldı** — vendor'lanmış üç bileşen `archive/components/magicui/` altında |
 | shadcn/ui | **Kurulu değil** (`components.json` yok). MCP'si yalnız referans amaçlı. |
 
 ## Tasarım işi yaparken

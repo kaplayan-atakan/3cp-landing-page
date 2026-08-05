@@ -54,6 +54,18 @@ const SABIT_SAYFALAR: Record<string, PageMeta> = {
       'Misafir yazar, sistem sınıflar, operatörün önüne iş olarak düşer. Zinciri örnekler üzerinden adım adım çalıştırın.',
     priority: 0.8,
   },
+  '/guvenlik': {
+    title: 'Veri güvenliği ve KVKK',
+    description:
+      'Kiracı izolasyonu veritabanı katmanında, hassas alanlar yetkiye göre maskeli, her erişim kayıt altında. KVKK uyumu sonradan eklenmedi.',
+    priority: 0.8,
+  },
+  '/sss': {
+    title: 'Sık sorulanlar',
+    description:
+      'Demo görüşmelerinde en çok gelen sorular: kurulum, entegrasyon, yapay zeka sağlayıcıları, veri sahipliği.',
+    priority: 0.6,
+  },
   '/iletisim': {
     title: 'Demo talep edin',
     description:

@@ -61,3 +61,31 @@ stagger, `clip-path` animasyonu).
 | `marketing/ProductMockup.tsx` | Scroll ile sürülen 3B oturma efekti doğru yazılmış: yalnız transform, reduced-motion'da tamamen kapalı. Gelecek bir hero için. |
 | `editorial/EditorialFrame.tsx` | Dergi üslubu: dev hayalet folyo numarası + parallax. Çok sayfalı sitede numaralandırma sistemi yok. |
 | `editorial/PageFold.tsx` | Denetimde **sıfır kusur** çıkan tek dosya; kenar solması yerine yumuşak gradient kullanımının doğru örneği. |
+
+## İkinci dilim — port sonrası (PORT kovası)
+
+Aşağıdakilerin **içeriği canlıya taşındı**; dosyalar özgün uygulamalarını ve
+tasarım notlarını taşıdıkları için silinmedi, buraya alındı.
+
+| Dosya | Nereye gitti | Portta ne değişti |
+| :-- | :-- | :-- |
+| `marketing/Security.tsx` | `/guvenlik` (`src/pages/Security.tsx`) | `Reveal`→`.akis`, `PremiumCard`→`Card`, `AnimatedList`→CSS kademeleme |
+| `marketing/RoadmapFaq.tsx` | `/sss` (`src/pages/Faq.tsx`) | Yalnız SSS yarısı; yol haritası kartları **taşınmadı** (tarih/söz veren içerik ayrı doğrulama ister) |
+| `marketing/HowItWorks.tsx` | `/sunum` (`src/components/site/BoruHatti.tsx`) | `useScroll`+`ResizeObserver` ışını → tek CSS kuralı; kart parallax'ı kaldırıldı (motion §5: metin katmanı parallax yapamaz) |
+| `marketing/StepAnalysisMockup.tsx` | aynı yer | `clip-path` açılışı → `scaleX` (§1 yalnız transform/opacity) |
+| `marketing/StepDashboardMockup.tsx` | aynı yer | Kademeli satırlar → `.akis`; `NumberTicker` taşınmadı |
+| `magicui/animated-list.tsx` | — | Tüketicileri port edildi, CSS kademelemeye döndü |
+| `magicui/number-ticker.tsx` | — | **Taşınmadı.** Uydurma yay taşıyordu (ζ≈3, kritik sönümün üç katı) ve scroll'a bağlı sayaç JS ister |
+| `components/primitives.tsx` | — | 11 export'un canlı karşılıkları `site/bits.tsx`'te; `TiltCard` terk edildi (motion §8: imleç takipli ışık yasak) |
+| `lib/motion.ts` | — | Yay sözlüğü; tüketicisi kalmadı |
+| `lib/utils.ts` | — | `cn()`; altı tüketicisinin altısı da adadaydı |
+
+### `motion` paketi bağımlılıktan çıkarıldı
+
+Port sonrası hiçbir canlı dosya `motion/react` import etmiyor. Paketi kurulu
+bırakmak, ileride birinin (ya da bir ajanın) farkında olmadan import etmesine ve
+bundle'ın **sessizce +41.17 kB gzip** büyümesine açık kapı bırakırdı — ölçüldü.
+Kaldırınca o karar görünür hâle geliyor: `npm i motion` yazmak gerekiyor.
+
+Buradaki dosyalar bu yüzden artık `motion` olmadan **derlenmez**. Beklenen
+durum: arşiv çalışır kod değil, okunabilir kayıt.

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 /* ------------------------------------------------------------------ */
 /* Etkileşim sözlüğü — basma geri bildirimi                            */
@@ -144,4 +144,68 @@ export function FazBadge({ faz }: { faz: string }) {
 /** Vurgu: aqua metnin ALTINA yüzey olarak serilir, mürekkep indigo kalır. */
 export function Mark({ children }: { children: ReactNode }) {
   return <span className="mark-aqua">{children}</span>;
+}
+
+/**
+ * Scroll ile sürülen giriş sarmalayıcısı.
+ *
+ * Tüm iş `.akis` sınıfında ve CSS'te (bkz. index.css) — burada JS yok, gözlemci
+ * yok, durum yok. Bu bileşen yalnız kademeleme değişkenini bağlıyor.
+ *
+ * `sira` ızgaradaki konumdur; her adım animasyonun scroll aralığını biraz
+ * kaydırır, yani kartlar sırayla çözülür. 6'da sınırlanıyor: 13 modüllük bir
+ * ızgarada 13. kartın gecikmesi öğeyi görünürlük aralığının dışına iterdi ve
+ * kart hiç çözülmemiş görünürdü.
+ */
+export function Akis({
+  children,
+  sira = 0,
+  className = "",
+}: {
+  children: ReactNode;
+  sira?: number;
+  className?: string;
+}) {
+  const gecikme = Math.min(sira, 6) * 3;
+  return (
+    <div
+      className={`akis ${className}`}
+      style={
+        gecikme
+          ? ({ "--akis-gecikme": `${gecikme}%` } as CSSProperties)
+          : undefined
+      }
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * "Bu veri sahte" rozeti.
+ *
+ * Adadan hasat edildi ve bilerek korundu: örnek panel göstermek meşru, ama
+ * ziyaretçinin onu canlı veri sanması değil. Ürünün henüz canlı müşterisi yok;
+ * gerçek gibi duran bir tablo, sitenin dürüstlük çizgisini bozar.
+ */
+export function DemoBadge({
+  label,
+  zemin = "koyu",
+}: {
+  label: string;
+  /** Rozet iki farklı yüzeyde duruyor; renkler her ikisinde ayrı ölçüldü. */
+  zemin?: "koyu" | "acik";
+}) {
+  const stil =
+    zemin === "koyu"
+      ? "border-white/20 text-white/70"
+      : "border-edge-subtle text-content-secondary";
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[0.68rem] tracking-[0.06em] ${stil}`}
+    >
+      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
+      {label}
+    </span>
+  );
 }

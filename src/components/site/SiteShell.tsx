@@ -9,6 +9,8 @@ const NAV = [
   { to: "/hakkinda", label: "Hakkında" },
   { to: "/moduller", label: "Modüller" },
   { to: "/sunum", label: "Sunum" },
+  { to: "/guvenlik", label: "Güvenlik" },
+  { to: "/sss", label: "SSS" },
   { to: "/iletisim", label: "İletişim" },
 ];
 

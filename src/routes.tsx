@@ -6,6 +6,8 @@ import { Modules } from "./pages/Modules";
 import { ModuleDetail } from "./pages/ModuleDetail";
 import { Demo } from "./pages/Demo";
 import { Contact } from "./pages/Contact";
+import { Security } from "./pages/Security";
+import { Faq } from "./pages/Faq";
 import { NotFound } from "./pages/NotFound";
 
 /**
@@ -27,6 +29,8 @@ export const routes = createRoutesFromElements(
     <Route path="moduller" element={<Modules />} />
     <Route path="moduller/:slug" element={<ModuleDetail />} />
     <Route path="sunum" element={<Demo />} />
+    <Route path="guvenlik" element={<Security />} />
+    <Route path="sss" element={<Faq />} />
     <Route path="iletisim" element={<Contact />} />
     {/*
       Bilinmeyen yol artık ana sayfaya YÖNLENDİRMİYOR, gerçek bir 404 sayfası
