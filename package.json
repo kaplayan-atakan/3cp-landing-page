@@ -6,7 +6,7 @@
   "description": "3CP — Centralized Customer Control Panel marketing & demo landing page.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "test": "playwright test",
     "test:install": "playwright install chromium"

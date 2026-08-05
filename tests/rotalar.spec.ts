@@ -84,10 +84,44 @@ test.describe("rota tablosu", () => {
     });
   }
 
-  test("bilinmeyen yol ana sayfaya yönlendirir", async ({ page }) => {
-    await page.goto("/bilinmeyen-yol");
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.locator("h1")).toContainText("Şubeler dağınık");
+  // Eski davranış `<Navigate to="/" replace />` idi: her uydurma adres 200 ve
+  // ana sayfa döndürüyordu. İki sorunu vardı — ziyaretçi yanlış adrese
+  // gittiğini öğrenemiyordu, ve arama motoru sonsuz sayıda "geçerli" URL
+  // görebiliyordu (soft-404). Artık durum kodu gerçek.
+  test("bilinmeyen yol 404 DURUM KODU döndürür", async ({ page }) => {
+    const yanit = await page.goto("/bilinmeyen-yol");
+    expect(yanit?.status()).toBe(404);
+  });
+
+  test("404 sayfası dolu içerik taşır ve noindex'tir", async ({ page }) => {
+    await page.goto("/404.html");
+    await expect(page.locator("h1")).toContainText("Bu adreste bir sayfa yok");
+    // İndekslenmemesi gereken tek sayfa bu; sitemap'te de yok.
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+  });
+
+  // Prerender kapısı: her rota JS ÇALIŞMADAN da dolu HTML dönmeli. Bu testin
+  // olmaması, prerender adımının sessizce bozulup sitenin boş `<div id="root">`
+  // servis etmeye dönmesi demekti — sayfa tarayıcıda çalışmaya devam ettiği
+  // için de kimse fark etmezdi.
+  test("prerender: JS'siz istemci dolu içerik ve sayfaya özgü başlık alır", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const sayfa = await context.newPage();
+    try {
+      await sayfa.goto("/moduller/anket");
+      await expect(sayfa.locator("h1")).toContainText("Anket ve NPS");
+      await expect(sayfa).toHaveTitle(/Anket ve NPS/);
+
+      await sayfa.goto("/");
+      await expect(sayfa).toHaveTitle(/Merkezi Müşteri Kontrol Paneli/i);
+    } finally {
+      await context.close();
+    }
   });
 });
 
