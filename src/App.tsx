@@ -1,29 +1,12 @@
-import {
-  Navigate,
-  Route,
-  createBrowserRouter,
-  createRoutesFromElements,
-} from "react-router-dom";
-import { SiteShell } from "./components/site/SiteShell";
-import { Home } from "./pages/Home";
-import { About } from "./pages/About";
-import { Modules } from "./pages/Modules";
-import { ModuleDetail } from "./pages/ModuleDetail";
-import { Demo } from "./pages/Demo";
-import { Contact } from "./pages/Contact";
+import { createBrowserRouter } from "react-router-dom";
+import { routes } from "./routes";
 
 /**
- * Rota tablosu — çok sayfalı kurumsal tanıtım sitesi.
+ * İstemci tarafı router.
  *
- * 13 modülün her biri kendi adresinde yaşar (`/moduller/anket` gibi); tek
- * uzun sayfa yerine ayrı sayfa seçildi çünkü modüller birbirinden bağımsız
- * okunabilir ve her biri kendi başına arama sonucu olabilmeli.
- *
- * Statik barındırma notu: gerçek yollar üretilir, bu yüzden sunucu tarafında
- * bilinmeyen yolların index.html'e düşürülmesi (SPA fallback) ŞARTTIR — yoksa
- * /moduller/anket adresine doğrudan girildiğinde 404 alınır. Caddy tarafındaki
- * karşılığı `try_files {path} /index.html`. Bu, data router'a geçişten
- * etkilenmez: değişen yalnız router'ın kurulma biçimi, üretilen URL'ler değil.
+ * Rota tablosunun kendisi `src/routes.tsx`'te ve prerender ile PAYLAŞILIYOR —
+ * `createBrowserRouter` `history`ye dokunduğu için tablo burada duramaz; build
+ * sırasında Node içinde `document is not defined` alırdık.
  *
  * NEDEN `<BrowserRouter>` DEĞİL, `createBrowserRouter`:
  * View Transitions'ı sürmenin tek doğru yolu bu. `<Link viewTransition>`
@@ -36,17 +19,4 @@ import { Contact } from "./pages/Contact";
  * 2391px, ölçüldü) ve geçiş 500ms boyunca aynı içeriği kendisiyle çaprazlıyordu.
  * Data router bu senkronizasyonu kendi içinde doğru yapıyor.
  */
-export const router = createBrowserRouter(
-  createRoutesFromElements(
-    <Route element={<SiteShell />}>
-      <Route index element={<Home />} />
-      <Route path="hakkinda" element={<About />} />
-      <Route path="moduller" element={<Modules />} />
-      <Route path="moduller/:slug" element={<ModuleDetail />} />
-      <Route path="sunum" element={<Demo />} />
-      <Route path="iletisim" element={<Contact />} />
-      {/* Bilinmeyen yol sessiz boş sayfa değil, ana sayfa. */}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Route>,
-  ),
-);
+export const router = createBrowserRouter(routes);

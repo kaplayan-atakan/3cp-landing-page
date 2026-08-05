@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -98,3 +98,16 @@ export function useIstanbulClock(): string {
 
   return time;
 }
+
+/**
+ * Sunucuda `useEffect`, tarayıcıda `useLayoutEffect`.
+ *
+ * `useLayoutEffect` sunucuda hiç koşmaz ve React her render'da uyarı basar.
+ * Uyarıyı `useEffect`'e geçerek susturmak YANLIŞ olurdu: SiteShell'in kaydırma
+ * sıfırlaması View Transitions'ın senkron commit'i içinde koşmak zorunda
+ * (gerekçe orada yazılı). Bu takma ad tarayıcı davranışını birebir korur,
+ * yalnız prerender sırasında pasif effect'e düşer — orada zaten hiçbir effect
+ * çalışmıyor.
+ */
+export const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;

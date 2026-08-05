@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useIsomorphicLayoutEffect } from "../../hooks";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { MODULES } from "../../data/modules";
 import { CONTACT_EMAIL } from "../../data/content";
@@ -30,7 +31,7 @@ function useRouteChange(mainRef: React.RefObject<HTMLElement>) {
   // yeni sayfa eski kaydırma konumunda fotoğraflanıyordu (ölçüldü: geçiş
   // ortasında sayfa 162px aşağıdan başlamış görünüyordu). Layout effect aynı
   // senkron commit içinde koşar, yani görüntü alınmadan önce.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (ilk.current) {
       ilk.current = false;
       return;
